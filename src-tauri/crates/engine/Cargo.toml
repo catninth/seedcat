@@ -16,7 +16,7 @@ thiserror.workspace = true
 time = { version = "0.3", features = ["local-offset"] }
 
 [build-dependencies]
-cxx-build = "1.0.206"
+cxx-build = { version = "1.0.206", features = ["parallel"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

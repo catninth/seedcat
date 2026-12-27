@@ -19,6 +19,7 @@ env:
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
@@ -27,11 +28,17 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: src-tauri -> target
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: libtorrent
         with:
-          path: vcpkg_installed
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+          path: |
+            vcpkg_installed/x64-windows-static-release/include
+            vcpkg_installed/x64-windows-static-release/lib
+            vcpkg_installed/x64-windows-static-release/share/LibtorrentRasterbar
+            vcpkg_installed/x64-windows-static-release/seedcat_manifest.json
+          key: libtorrent-${{ hashFiles('vcpkg.json') }}
       - name: Fetch the pinned vcpkg ports
+        if: steps.libtorrent.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
@@ -39,6 +46,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git -C $env:VCPKG_INSTALLATION_ROOT checkout --force $baseline
           exit $LASTEXITCODE
+      - name: Build libtorrent
+        if: steps.libtorrent.outputs.cache-hit != 'true'
+        run: cargo build -vv --manifest-path src-tauri/Cargo.toml -p engine
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: steps.libtorrent.outputs.cache-hit != 'true'
+        with:
+          path: |
+            vcpkg_installed/x64-windows-static-release/include
+            vcpkg_installed/x64-windows-static-release/lib
+            vcpkg_installed/x64-windows-static-release/share/LibtorrentRasterbar
+            vcpkg_installed/x64-windows-static-release/seedcat_manifest.json
+          key: libtorrent-${{ hashFiles('vcpkg.json') }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.16.0'

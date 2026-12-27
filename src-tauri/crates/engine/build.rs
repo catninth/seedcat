@@ -60,6 +60,12 @@ fn library_definitions(installed: &Path) -> Vec<(String, Option<String>)> {
 
 fn install_libtorrent(root: &Path) -> PathBuf {
     let install_root = root.join("vcpkg_installed");
+    let installed = install_root.join(TRIPLET);
+    let stamp = installed.join("seedcat_manifest.json");
+    let manifest = fs::read(root.join("vcpkg.json")).expect("a vcpkg.json nem olvasható");
+    if fs::read(&stamp).is_ok_and(|built| built == manifest) {
+        return installed;
+    }
     let status = Command::new(find_vcpkg())
         .args(["install", "--no-print-usage", "--clean-after-build", "--triplet", TRIPLET, "--host-triplet", TRIPLET])
         .arg(format!("--x-manifest-root={}", root.display()))
@@ -68,7 +74,8 @@ fn install_libtorrent(root: &Path) -> PathBuf {
         .status()
         .expect("a vcpkg nem indult el");
     assert!(status.success(), "a libtorrent fordítása nem sikerült");
-    install_root.join(TRIPLET)
+    fs::write(stamp, manifest).expect("a libtorrent mappája nem írható");
+    installed
 }
 
 fn find_vcpkg() -> PathBuf {
