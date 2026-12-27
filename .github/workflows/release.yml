@@ -72,6 +72,8 @@ jobs:
           VERSION: ${{ steps.plan.outputs.version }}
           NOTES: ${{ inputs.release_notes }}
         run: |
+          $repository = (Select-String -Path src/updating.rs -Pattern '^const REPOSITORY: &str = "(.+)";$').Matches[0].Groups[1].Value
+          if ($repository -ne $env:GITHUB_REPOSITORY) { throw 'The updater points to another repository' }
           $installers = @(Get-ChildItem 'target/installer/*-setup.exe')
           if ($installers.Count -ne 1) { throw "Expected one installer, found $($installers.Count)" }
           $signature = "$($installers[0].FullName).sig"
@@ -87,7 +89,7 @@ jobs:
             platforms = @{
               'windows-x86_64' = [ordered]@{
                 signature = (Get-Content $signature -Raw).Trim()
-                url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION/$($installers[0].Name)"
+                url = "https://github.com/$repository/releases/download/v$env:VERSION/$($installers[0].Name)"
               }
             }
           } | ConvertTo-Json -Depth 5 | Out-File release/latest.json -Encoding utf8NoBOM

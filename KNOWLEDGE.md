@@ -44,7 +44,7 @@
 - **Leállás:** kilépéskor legfeljebb 20, a Windows leállításakor 4 másodperc. A telepítő nem zárja be a futó programot, hanem megvárja vagy kéri a bezárását.
 - **Külön adatmappa külön példány:** az azonosító az adatmappából is készül, így a próbaindítás nem a telepített programnak adja át a kérését.
 - **Importnál** a teljes ellenőrzést igénylő torrentek kerülnek a végére, különben merevlemezen a két olvasás egymást lassítja.
-- **Frissítő:** a közös `catninth-updater` végzi a keresést, a letöltést és az aláírás ellenőrzését, rögzített commitról. A `latest.json` hiánya (még nincs kiadás) nem hiba. Fejlesztői és `--data-dir` példány nem frissít, mert a telepített programot cserélné le.
+- **Frissítő:** a közös `catninth-updater` végzi a keresést, a letöltést és az aláírás ellenőrzését, rögzített commitról. A `latest.json` hiánya (még nincs kiadás) nem hiba. A benne lévő cím a program `REPOSITORY` állandójából készül, mert a frissítő betűre pontos egyezést vár, a GitHub viszont kisbetűsen adja a tároló nevét. Fejlesztői és `--data-dir` példány nem frissít, mert a telepített programot cserélné le.
 - **Frissítés telepítése előtt** ugyanaz a leállás fut, mint kilépéskor, és a kilépéssel közös zár (`Closing`) miatt a kettő nem futhat egyszerre. A telepítő már a leállás előtt elindul, de a program kilépéséig vár.
 - **A frissítő hibaüzenetei** saját szövegek, a könyvtár angol és címeket tartalmazó hibái nem jutnak a felületre.
 - **Kiadási fordítás teljes programra kiterjedő optimalizálás (`lto`) nélkül:** azzal 93 helyett 50 másodperc a tiszta és 51 helyett 6 a módosítás utáni fordítás, a program pedig csak 1 MB-tal nagyobb.
