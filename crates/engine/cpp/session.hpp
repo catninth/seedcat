@@ -3,6 +3,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 
 #include <libtorrent/session.hpp>
@@ -60,6 +61,7 @@ private:
     struct Torrent {
         lt::torrent_handle handle;
         std::shared_ptr<PriorityLevel> priority;
+        std::set<lt::tcp::endpoint> reached_peers{};
     };
 
     lt::torrent_handle const& handle(rust::Str id) const;

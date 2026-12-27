@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <utility>
+#include <variant>
 
 #include <libtorrent/alert_types.hpp>
 #include <libtorrent/announce_entry.hpp>
@@ -28,6 +29,7 @@ namespace flags = lt::torrent_flags;
 
 constexpr int largest_connection_count = 800;
 constexpr int upload_slots = 64;
+constexpr std::size_t most_reached_peers = 50;
 constexpr int alert_queue_size = 20000;
 constexpr auto status_fields = lt::torrent_handle::query_accurate_download_counters | lt::torrent_handle::query_name
     | lt::torrent_handle::query_save_path | lt::torrent_handle::query_torrent_file;
@@ -38,7 +40,7 @@ lt::settings_pack translate_config(Config const& config) {
     pack.set_str(pack_t::listen_interfaces, std::string(config.listen_interfaces));
     pack.set_str(pack_t::user_agent, std::string(config.user_agent));
     pack.set_str(pack_t::peer_fingerprint, lt::generate_fingerprint("SC", 0, 1, 0, 0));
-    pack.set_int(pack_t::alert_mask, lt::alert_category::error | lt::alert_category::status | lt::alert_category::storage);
+    pack.set_int(pack_t::alert_mask, lt::alert_category::connect | lt::alert_category::error | lt::alert_category::status | lt::alert_category::storage);
     pack.set_int(pack_t::alert_queue_size, alert_queue_size);
     pack.set_int(pack_t::connections_limit, largest_connection_count);
     pack.set_int(pack_t::torrent_connect_boost, 0);
@@ -145,13 +147,16 @@ TrackerEntry translate_tracker(lt::announce_entry const& tracker) {
     return result;
 }
 
-void reconsider_known_seeds(lt::torrent_handle const& handle) try {
+void reconsider_known_seeds(lt::torrent_handle const& handle, std::set<lt::tcp::endpoint> const& reached_peers) try {
     auto const status = handle.status({});
     std::vector<lt::peer_info> connected;
     handle.get_peer_info(connected);
     if (status.list_peers <= static_cast<int>(connected.size())) return;
     if (!connected.empty() && status.connect_candidates > 0) return;
-    auto const known = handle.get_resume_data().peers;
+    auto const saved = handle.get_resume_data().peers;
+    auto known = reached_peers;
+    known.insert(saved.begin(), saved.end());
+    if (known.empty()) return;
     auto cleared = handle;
     cleared.clear_peers();
     for (auto const& peer : known) handle.connect_peer(peer, lt::peer_info::resume_data);
@@ -397,8 +402,15 @@ std::optional<Event> Session::translate(lt::alert* alert) {
     if (known == ids_.end()) return std::nullopt;
     event.id = known->second;
 
+    auto const torrent = torrents_.find(known->second);
+    auto* reached_peers = torrent == torrents_.end() ? nullptr : &torrent->second.reached_peers;
+    if (auto const* connected = lt::alert_cast<lt::peer_connect_alert>(alert)) {
+        auto const* endpoint = std::get_if<lt::aux::noexcept_movable<lt::tcp::endpoint>>(&connected->ep);
+        if (connected->direction == lt::peer_connect_alert::direction_t::out && endpoint && reached_peers && reached_peers->size() < most_reached_peers) reached_peers->insert(*endpoint);
+        return std::nullopt;
+    }
     if (auto const* changed = lt::alert_cast<lt::state_changed_alert>(alert)) {
-        if (changed->state == lt::torrent_status::downloading) reconsider_known_seeds(torrent_alert->handle);
+        if (changed->state == lt::torrent_status::downloading && reached_peers) reconsider_known_seeds(torrent_alert->handle, *reached_peers);
         return std::nullopt;
     }
     if (lt::alert_cast<lt::file_error_alert>(alert)) {
