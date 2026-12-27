@@ -1,0 +1,122 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release with the updater manifest
+        type: boolean
+        default: false
+      release_notes:
+        description: Release notes shown in the update prompt
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Plan the release
+        id: plan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $crate = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version = "(.+)"').Groups[1].Value
+          if ($version -ne $crate) { throw "package.json is $version but Cargo.toml is $crate" }
+          $key = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).plugins.updater.pubkey
+          if (-not $key) { throw 'plugins.updater.pubkey is empty' }
+          if ($env:PUBLISH -eq 'true') {
+            $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($tags -contains "v$version") { throw "Release v$version already exists" }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: '1.97.1'
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          workspaces: src-tauri -> target
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: vcpkg_installed
+          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.16.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Build signed installer
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          '{ "bundle": { "createUpdaterArtifacts": true } }' | Out-File updater.conf.json -Encoding utf8NoBOM
+          npx tauri build --config updater.conf.json
+          exit $LASTEXITCODE
+      - name: Write updater manifest
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          $installers = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.exe')
+          if ($installers.Count -ne 1) { throw "Expected one installer, found $($installers.Count)" }
+          $signature = "$($installers[0].FullName).sig"
+          if (-not (Test-Path $signature)) { throw 'Missing updater signature' }
+          New-Item -ItemType Directory release | Out-Null
+          Copy-Item $installers[0].FullName, $signature release
+          $notes = if ($env:NOTES) { $env:NOTES } else { "SeedCat $env:VERSION" }
+          $notes | Out-File release/notes.txt -Encoding utf8NoBOM
+          [ordered]@{
+            version = $env:VERSION
+            notes = $notes
+            pub_date = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = @{
+              'windows-x86_64' = [ordered]@{
+                signature = (Get-Content $signature -Raw).Trim()
+                url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION/$($installers[0].Name)"
+              }
+            }
+          } | ConvertTo-Json -Depth 5 | Out-File release/latest.json -Encoding utf8NoBOM
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: seedcat-release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: seedcat-release
+          path: release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.build.outputs.version }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "SeedCat ${TAG#v}" --notes-file release/notes.txt release/latest.json release/*-setup.exe release/*-setup.exe.sig
