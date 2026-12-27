@@ -28,7 +28,7 @@
   "plugins": {
     "updater": {
       "endpoints": ["https://github.com/catninth/SeedCat/releases/latest/download/latest.json"],
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCOEY2RjU2QUQzRjM0MzEKUldReE5EK3RWbStQNnpobFNIcE1uZGZyWmxNYXo4SHo3bzg5VkoyaDdpK0t1bEEveTBRQzBwVFkK",
       "windows": { "installMode": "passive" }
     }
   }
