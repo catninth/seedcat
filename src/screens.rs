@@ -181,6 +181,17 @@ impl Screen {
         self.show();
     }
 
+    fn drag(&mut self, from: Point, distance: f32) {
+        self.ui.press(&mut self.app, from, Press { button: MouseButton::Left, shift: false, control: false }, false);
+        let to = Point { x: from.x + distance, ..from };
+        for point in [Point { x: from.x + distance / 2.0, ..from }, to] {
+            self.ui.pointer(&mut self.app, Some(point));
+            self.show();
+        }
+        self.ui.release(&mut self.app, to);
+        self.show();
+    }
+
     fn click(&mut self, words: &str) {
         self.press(words, MouseButton::Left);
     }
@@ -232,6 +243,34 @@ fn torrents_are_listed_selected_and_filtered() {
     screen.picture("no_hits");
     screen.click("Szűrők törlése");
     assert_eq!(screen.app.shown.rows.len(), 7);
+}
+
+#[test]
+fn dragging_a_header_edge_moves_only_that_edge() {
+    let mut screen = Screen::standard();
+    let edges = |screen: &Screen| ["Állapot", "Méret"].map(|header| screen.ui.place_of(header).unwrap()).map(|area| (area.x, area.right()));
+    let [(status, _), (_, size)] = edges(&screen);
+    screen.drag(Point { x: size + 5.0, y: 80.0 }, 60.0);
+    let [(status_after, _), (_, size_after)] = edges(&screen);
+    assert_eq!((status_after, size_after), (status, size + 60.0));
+    screen.drag(Point { x: status - 11.0, y: 80.0 }, -90.0);
+    let [(status_after, _), (_, size_after)] = edges(&screen);
+    assert_eq!((status_after, size_after), (status - 90.0, size - 30.0));
+    screen.picture("resized");
+}
+
+#[test]
+fn locks_stay_at_the_end_of_the_visible_row() {
+    let named = |number, name: &str| TorrentSummary { private: true, ..torrent(number, name, TorrentState::Seeding, 100) };
+    let mut screen = Screen::new(settings(), vec![named(1, "Rövid"), named(2, &"Hosszú minta ".repeat(20))], Size { width: 1000.0, height: 900.0 });
+    let place = |screen: &Screen| screen.ui.place_of("Privát torrent").unwrap();
+    let before = place(&screen);
+    assert!((980.0 - before.x - before.width / 2.0).abs() < 1.0);
+    let edge = screen.ui.place_of("Méret").unwrap().right() + 5.0;
+    screen.drag(Point { x: edge, y: 80.0 }, 200.0);
+    assert!(screen.ui.place_of("Méret").unwrap().right() > edge + 190.0);
+    assert_eq!(place(&screen), before);
+    screen.picture("locks");
 }
 
 #[test]

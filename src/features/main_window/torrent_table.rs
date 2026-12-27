@@ -15,7 +15,9 @@ use crate::features::main_window::shortcuts::selection_key;
 const ROW_HEIGHT: f32 = 47.0;
 const EDGE_WIDTH: f32 = 40.0;
 const SMALLEST_WIDTH: f32 = 44.0;
+const HANDLE_WIDTH: f32 = 11.0;
 const GRID: &str = "grid";
+const NAME: &str = "name";
 
 struct Look {
     width: f32,
@@ -24,7 +26,7 @@ struct Look {
 
 fn look(column: &str) -> Look {
     let (width, at_end) = match column {
-        "name" => (184.0, false),
+        NAME => (184.0, false),
         "status" => (164.0, false),
         "size" => (72.0, true),
         "down" | "up" | "uploaded" => (80.0, true),
@@ -83,7 +85,11 @@ pub fn view(app: &App, frame: &Frame) -> View {
     let stored = |column: &Column<Listed>| layout.column_widths.get(column.id).copied().unwrap_or_else(|| look(column.id).width);
     let smallest = columns.iter().map(|column| stored(column)).sum::<f32>() + 2.0 * EDGE_WIDTH;
     let width = scroll.viewport.width.max(smallest);
-    let widths: Vec<_> = columns.iter().map(|column| stored(column) + if column.id == "name" { width - smallest } else { 0.0 }).collect();
+    let spare = if layout.column_widths.contains_key(NAME) { 0.0 } else { width - smallest };
+    let widths: Vec<_> = columns.iter().map(|column| stored(column) + if column.id == NAME { spare } else { 0.0 }).collect();
+    let name_width = widths[0];
+    let lock_place = scroll.x + scroll.viewport.width - EDGE_WIDTH;
+    let covers_cells = lock_place < smallest - EDGE_WIDTH;
     let rows = app.shown.rows.len();
     let selected = app.selected_ids().len();
 
@@ -91,12 +97,18 @@ pub fn view(app: &App, frame: &Frame) -> View {
         let (id, width) = (column.id, *width);
         let direction = (layout.sort.column == id).then_some(layout.sort.descending);
         let title = sort_header(column.header, look(id).at_end, direction, move |app, _| app.sort_torrents(id)).grow();
-        let handle = row().width(7.0).height(18.0).line_right().inset(None, Some(9.0), Some(0.0), None).cursor(Cursor::ResizeHorizontal).on_drag(move |app: &mut App, _, drag| {
+        let handle = row().width(HANDLE_WIDTH).justify(Justify::End).inset(None, Some(0.0), Some(0.0), Some(0.0)).cursor(Cursor::ResizeHorizontal).child(row().width(1.0).height(18.0).line_right());
+        let handle = handle.on_drag(move |app: &mut App, _, drag| {
             if drag.now == drag.start {
                 app.resized_width = width;
             } else {
-                app.stored.layout.column_widths.insert(id.to_owned(), (app.resized_width + drag.now.x - drag.start.x).round().max(SMALLEST_WIDTH));
+                let widths = &mut app.stored.layout.column_widths;
+                widths.entry(NAME.to_owned()).or_insert(name_width);
+                widths.insert(id.to_owned(), (app.resized_width + drag.now.x - drag.start.x).round().max(SMALLEST_WIDTH));
             }
+        });
+        let handle = handle.on_double_click(move |app: &mut App, _| {
+            app.stored.layout.column_widths.remove(id);
         });
         row().align(Align::Stretch).width(width).child(title).child(handle).key(id)
     });
@@ -129,6 +141,10 @@ pub fn view(app: &App, frame: &Frame) -> View {
             .on_context(|app, _, point| app.open_menu(TorrentMenu::Actions, point))
             .child(row().width(EDGE_WIDTH).edges(14.0, 0.0, 0.0, 0.0).child(check))
             .children(cells)
+            .children(torrent.private.then(|| {
+                let lock = row().centered().width(EDGE_WIDTH).inset(Some(lock_place), Some(0.0), None, Some(1.0)).child(labelled_icon(icons::LOCK, 14.0, "Privát torrent").muted());
+                lock.when(covers_cells, |lock| lock.background(if chosen { Tint::Selected } else { Tint::Surface }))
+            }))
     };
 
     let page_rows = (((scroll.viewport.height - HEADER_HEIGHT) / ROW_HEIGHT) as usize).max(1);
@@ -177,10 +193,7 @@ fn menu_position(app: &App, context: &Context, scrolled: f32) -> Point {
 fn cell(column: &Column<Listed>, torrent: &Listed) -> View {
     let full = (column.text)(torrent);
     let moment = match column.id {
-        "name" => {
-            let lock = torrent.private.then(|| labelled_icon(icons::LOCK, 14.0, "Privát torrent").muted());
-            return row().gap(6.0).shrink().child(text(full).size(14.0).weight(600).shrink()).children(lock);
-        }
+        NAME => return text(full).size(14.0).weight(600).shrink(),
         "status" => return status_cell(torrent),
         "down" => return text(full).tint(Tint::Down).shrink(),
         "up" => return text(full).tint(Tint::Up).shrink(),
