@@ -13,6 +13,7 @@ mod registration;
 mod samples;
 mod shell;
 mod tray;
+mod updating;
 mod window;
 
 use std::path::Path;
@@ -27,6 +28,7 @@ use errors::Answer;
 use launch::{Launch, Profile};
 use program::Program;
 use registration::Registration;
+use updating::Updating;
 
 const TORRENT_UPDATE: &str = "torrent-update";
 const SESSION_END_TIMEOUT: Duration = Duration::from_secs(4);
@@ -43,6 +45,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, arguments, folder| {
             window::receive(app, Launch::parse(arguments.into_iter().skip(1).map(Into::into), Path::new(&folder)));
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(commands::handler())
         .setup(move |app| {
             if let Err(reason) = start(app, launch, &profile) {
@@ -68,6 +71,7 @@ fn start(app: &App, launch: Launch, profile: &Profile) -> Answer<()> {
     let program = Program::start(&profile.data_dir, downloads, !profile.isolated, move |update| drop(updates.emit(TORRENT_UPDATE, update)))?;
     app.manage(Arc::new(program));
     app.manage(window::Closing::default());
+    app.manage(if profile.isolated { Updating::default() } else { Updating::start(app) });
     window::open(app, launch.sources);
     let browser_data = profile.isolated.then(|| profile.data_dir.join("webview"));
     window::create(app, browser_data, !launch.in_tray).map_err(|_| "Az ablak nem hozható létre. Ellenőrizd, hogy telepítve van-e a Microsoft Edge WebView2.")?;

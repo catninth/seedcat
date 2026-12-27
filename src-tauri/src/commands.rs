@@ -14,6 +14,7 @@ use tauri::{AppHandle, State, WebviewWindow};
 use crate::errors::{Answer, UNEXPECTED, engine_error};
 use crate::importing::BACKUP_EXTENSION;
 use crate::program::{Program, lock};
+use crate::updating::{self, UpdateState, Updating};
 use crate::{paths, window};
 
 type Shared<'a> = State<'a, Arc<Program>>;
@@ -57,6 +58,9 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         relocate_import,
         run_import,
         run_export,
+        update_state,
+        check_update,
+        install_update,
     ]
 }
 
@@ -217,6 +221,23 @@ async fn run_import(program: Shared<'_>, request: ImportRequest) -> Answer<Impor
 #[tauri::command]
 async fn run_export(program: Shared<'_>, request: ExportRequest) -> Answer<ExportResult> {
     run(program, |program| program.run_export(request)).await
+}
+
+#[tauri::command]
+fn update_state(updating: State<'_, Updating>) -> Option<UpdateState> {
+    updating.state()
+}
+
+#[tauri::command]
+async fn check_update(updating: State<'_, Updating>) -> Answer<()> {
+    let Some(updater) = updating.updater() else { return Ok(()) };
+    updating::answer(updater.fetch_version().await)
+}
+
+#[tauri::command]
+async fn install_update(updating: State<'_, Updating>) -> Answer<()> {
+    let Some(updater) = updating.updater() else { return Ok(()) };
+    updating::answer(updater.install().await)
 }
 
 #[cfg(test)]

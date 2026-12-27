@@ -1,5 +1,5 @@
 import type { Api } from '@/lib/api';
-import type { FilePriority, ImportItem, ImportPreview, PathKind, PathReplacement, QueueMove, SessionStats, Settings, TorrentDetails, TorrentFile, TorrentState, TorrentSummary, TorrentUpdate } from '@/lib/types';
+import type { FilePriority, ImportItem, ImportPreview, PathKind, PathReplacement, QueueMove, SessionStats, Settings, TorrentDetails, TorrentFile, TorrentState, TorrentSummary, TorrentUpdate, UpdateState } from '@/lib/types';
 
 const GIB = 1024 ** 3;
 const NAMES = ['ubuntu-26.04-desktop-amd64.iso', 'debian-13.2.0-amd64-netinst.iso', 'Minta.Sorozat.S01.1080p', 'archlinux-2026.12.01-x86_64.iso', 'Szabad.Zenei.Gyujtemeny.FLAC', 'blender-nyilt-film-4k', 'fedora-workstation-43.iso', 'Nyilvanos.Hangoskonyvek'];
@@ -137,6 +137,7 @@ interface MockOptions {
   openRequests: number;
   setupCompleted: boolean;
   failSave: boolean;
+  update: string | null;
 }
 
 export function mockOptions(search: string): MockOptions {
@@ -145,7 +146,7 @@ export function mockOptions(search: string): MockOptions {
     const value = Number(params.get(name) ?? fallback);
     return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
   };
-  return { torrents: count('torrents', 60), files: Math.max(1, count('files', 8)), unreadable: count('unreadable', 0), missing: count('missing', 0), openRequests: count('open', 0), setupCompleted: params.has('ready'), failSave: params.has('failsave') };
+  return { torrents: count('torrents', 60), files: Math.max(1, count('files', 8)), unreadable: count('unreadable', 0), missing: count('missing', 0), openRequests: count('open', 0), setupCompleted: params.has('ready'), failSave: params.has('failsave'), update: params.get('update') };
 }
 
 const relocated = (path: string, replacements: PathReplacement[]): string => {
@@ -195,6 +196,13 @@ export function createMockApi(options: MockOptions = mockOptions(globalThis.loca
     const starting = new Set(torrents.filter(torrent => torrent.state === 'queued' && torrent.queuePosition !== null).sort((left, right) => left.queuePosition! - right.queuePosition!).slice(0, Math.max(0, slots)).map(torrent => torrent.id));
     replace(torrents.map(torrent => advanceTorrent(torrent, second, starting.has(torrent.id))));
   };
+  let update: UpdateState = { phase: options.update ? 'available' : 'idle', current: '0.1.0', version: options.update, notes: options.update && 'Gyorsabb indulás.', progress: null, error: null };
+  const updateHandlers = new Set<(state: UpdateState) => void>();
+  const showUpdate = (patch: Partial<UpdateState>) => {
+    update = { ...update, ...patch };
+    updateHandlers.forEach(handler => handler(update));
+  };
+  const pause = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
   const previews = createMockTorrents(3);
   const previewed = new Map<string, TorrentSummary>();
   const importPreview: ImportPreview = { token: 'minta', containsSettings: false, utorrentRunning: true, items: createImportItems() };
@@ -274,6 +282,20 @@ export function createMockApi(options: MockOptions = mockOptions(globalThis.loca
       const chosen = request.ids ? request.ids.map(find) : torrents;
       const skipped = chosen.filter(torrent => torrent.state === 'fetchingMetadata').map(torrent => torrent.name);
       return { exported: chosen.length - skipped.length, skipped };
+    },
+    updateState: async () => update,
+    onUpdateState: async handler => { updateHandlers.add(handler); return () => updateHandlers.delete(handler); },
+    checkUpdate: async () => {
+      showUpdate({ phase: 'checking' });
+      await pause(800);
+      showUpdate({ phase: options.update ? 'available' : 'latest' });
+    },
+    installUpdate: async () => {
+      for (let progress = 0; progress < 100; progress += 20) {
+        showUpdate({ phase: 'downloading', progress });
+        await pause(400);
+      }
+      showUpdate({ phase: 'installing', progress: null });
     },
   };
 }

@@ -8,10 +8,16 @@ test('an empty limit means no limit while a required number refuses it', () => {
 });
 
 test('numbers are scaled for storage and shown in the unit of the field', () => {
-  assert.deepEqual(parseNumber('512', RATE_RULES), { valid: true, value: 512 * 1024 });
-  assert.equal(numberText(512 * 1024, RATE_RULES), '512');
+  assert.deepEqual(parseNumber('0,5', RATE_RULES), { valid: true, value: 512 * 1024 });
+  assert.equal(numberText(512 * 1024, RATE_RULES), '0,5');
   assert.deepEqual(parseNumber('1,25', SEED_RATIO_RULES), { valid: true, value: 1.25 });
   assert.equal(numberText(1.25, SEED_RATIO_RULES), '1,25');
+});
+
+test('a limit is stored as whole bytes and the smallest one stays editable', () => {
+  assert.deepEqual(parseNumber('0,01', RATE_RULES), { valid: true, value: 10_486 });
+  assert.equal(parseNumber(numberText(1024, RATE_RULES), RATE_RULES).valid, true);
+  assert.deepEqual(parseNumber('0', RATE_RULES), { valid: false, message: 'Legalább 0,001 értékű számot adj meg.' });
 });
 
 test('a port outside its range names the allowed range', () => {

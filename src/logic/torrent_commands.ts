@@ -6,7 +6,6 @@ export type TorrentDialog =
   | { kind: 'remove'; torrents: TorrentSummary[]; trashData: boolean }
   | { kind: 'move'; torrents: TorrentSummary[] }
   | { kind: 'limits'; torrents: TorrentSummary[] }
-  | { kind: 'label'; torrents: TorrentSummary[] }
   | { kind: 'missingFiles'; torrents: TorrentSummary[] };
 
 export interface TorrentCommands {
@@ -20,7 +19,7 @@ export interface TorrentCommands {
   setPriority: (priority: TorrentPriority) => void;
   moveInQueue: (move: QueueMove) => void;
   setLabel: (label: string, present: boolean) => void;
-  open: (kind: 'move' | 'limits' | 'label' | 'missingFiles') => void;
+  open: (kind: 'move' | 'limits' | 'missingFiles') => void;
   remove: (trashData: boolean) => void;
   exportTorrents: () => void;
 }

@@ -8,9 +8,9 @@ A telepítő az aktuális felhasználónak telepít, rendszergazdai jog nem kell
 
 Ha a `.torrent` fájlokat vagy a magnet-hivatkozásokat már más program nyitja meg, a társítás bekapcsolásakor a Windows alapértelmezett alkalmazásainál kell a SeedCatt kiválasztani.
 
-## Állapot
+## Frissítés
 
-A motor, az import és export, a Windows-integráció és a felület logikája kész. Kirajzolt felület még nincs, ezért a program ablaka üres. A felület feladatait a [docs/design_requirements.md](docs/design_requirements.md) írja le, a helye a `src/app.tsx`. Az ikon semleges helykitöltő.
+A telepített program indulás után, majd hatóránként megnézi, van-e új kiadás. Ha van, a főablak felajánlja; a telepítés leállítja a torrenteket, majd újraindítja a programot. Kézzel a Beállítások első oldalán lehet keresni.
 
 ## Fejlesztés
 
@@ -19,10 +19,12 @@ Kell hozzá: Node 24, Rust 1.94 vagy újabb, Visual Studio az „Asztali fejlesz
 | Parancs | Mit csinál |
 |---|---|
 | `npm install` | függőségek telepítése |
-| `npm run dev` | a felület belépési pontja böngészőben, próbaadattal |
+| `npm run dev` | a felület böngészőben, próbaadattal |
 | `npm run tauri dev` | teljes program |
 | `npm run check` | minden ellenőrzés |
 | `npm run tauri build` | telepítő, a `src-tauri/target/release/bundle/nsis` mappába |
+
+A böngészős próba a cím paramétereivel állítható, például `?ready&torrents=500&missing=3&update=0.2.0`. Lehetőségek: `ready` (varázsló nélkül), `torrents`, `files`, `open`, `unreadable`, `missing` (darabszám), `failsave`, `update` (felajánlott verzió).
 
 ### Adatmappa és kapcsolók
 
@@ -47,3 +49,10 @@ A motor tesztjei:
 ```powershell
 cargo test --manifest-path src-tauri/Cargo.toml -p engine
 ```
+
+### Kiadás
+
+1. A `package.json` és a `src-tauri/Cargo.toml` verzióját együtt kell emelni.
+2. A GitHubon a `release` munkafolyamatot kell elindítani, bekapcsolt `publish` mellett. Ez lefuttatja a teszteket, elkészíti és aláírja a telepítőt, majd a `latest.json` fájllal együtt közzéteszi.
+
+A frissítések aláírásához kulcspár kell. A nyilvános része a `src-tauri/tauri.conf.json` `plugins.updater.pubkey` mezőjébe, a titkos része a tároló `TAURI_SIGNING_PRIVATE_KEY` és `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` titkába kerül. Üres `pubkey` mellett a program nem keres frissítést, és a kiadás leáll.

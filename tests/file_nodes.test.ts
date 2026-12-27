@@ -8,8 +8,13 @@ const mixed = files([['a/x/1', 'high'], ['a/x/2', 'skip'], ['a/3', 'low'], ['b',
 
 test('a folder shows the combined state of everything below it', () => {
   const [folder] = buildFileNodes(mixed);
-  assert.deepEqual(folder!.totals, { sizeBytes: 300, completedBytes: 75, checked: 'indeterminate', priority: null });
-  assert.deepEqual(buildFileNodes(files([['a/1', 'skip'], ['a/2', 'skip']]))[0]!.totals, { sizeBytes: 200, completedBytes: 50, checked: false, priority: 'skip' });
+  assert.deepEqual(folder!.totals, { sizeBytes: 300, progress: 0.25, checked: 'indeterminate', priority: null });
+  assert.deepEqual(buildFileNodes(files([['a/1', 'skip'], ['a/2', 'skip']]))[0]!.totals, { sizeBytes: 200, progress: 1, checked: false, priority: 'skip' });
+});
+
+test('skipped files do not count toward the progress or priority of their folder', () => {
+  const [folder] = buildFileNodes(files([['a/1', 'high'], ['a/2', 'skip']]).map(file => file.priority === 'skip' ? { ...file, completedBytes: 0 } : file));
+  assert.deepEqual(folder!.totals, { sizeBytes: 200, progress: 0.25, checked: 'indeterminate', priority: 'high' });
 });
 
 test('ticking a partly selected folder keeps the chosen priorities', () => {

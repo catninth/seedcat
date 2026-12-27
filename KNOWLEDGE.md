@@ -41,11 +41,16 @@
 - **Leállás:** kilépéskor legfeljebb 20, a Windows leállításakor 4 másodperc. A telepítő a Windows Restart Manageren át zárja be a futó programot, ez ugyanazon az úton megy.
 - **Külön adatmappa külön példány:** az azonosító az adatmappából is készül, így a próbaindítás nem a telepített programnak adja át a kérését.
 - **Importnál** a teljes ellenőrzést igénylő torrentek kerülnek a végére, különben merevlemezen a két olvasás egymást lassítja.
+- **Frissítő:** a közös `catninth-updater` végzi a keresést, a letöltést és az aláírás ellenőrzését, rögzített commitról. A `latest.json` hiánya (még nincs kiadás) nem hiba. Fejlesztői és `--data-dir` példány nem frissít, mert a telepített programot cserélné le.
+- **Frissítés telepítése előtt** ugyanaz a leállás fut, mint kilépéskor, és a kilépéssel közös zár (`Closing`) miatt a kettő nem futhat egyszerre. A telepítő csak a motor mentése után indul.
+- **A frissítő hibaüzenetei** saját szövegek, a könyvtár angol és címeket tartalmazó hibái nem jutnak a felületre.
+- **`createUpdaterArtifacts`** csak a kiadó munkafolyamatban van bekapcsolva, különben a helyi `tauri build` aláírókulcs nélkül elbukna.
+- **Az ikon** három rajzból áll, mert kis méretben a részletek összefolynak: 16–20, 24–40 és 48 képponttól.
 
 ## Kipróbálva
 
 - A libtorrent 2.1.3 a megadott `pieces`, feltöltött mennyiség, seedidő és hozzáadási idő alapján teljes ellenőrzés nélkül seedel (Python-csomaggal, hálózat nélkül).
-- **126 uTorrent-torrent importja** külön profilba, helyi figyelőre cserélt trackerrel: 36 másodperc merevlemezről, minden statisztika, útvonal és kihagyott fájl egyezik, trackerhez egyetlen kapcsolat sem ment. A teljes ellenőrzés után is szünetben marad.
+- **Nagy uTorrent-lista importja** külön profilba, helyi figyelőre cserélt trackerrel: 36 másodperc merevlemezről, minden statisztika, útvonal és kihagyott fájl egyezik, trackerhez egyetlen kapcsolat sem ment. A teljes ellenőrzés után is szünetben marad.
 - **Élő letöltés** hivatalos Debian ISO-val: magnetből fájllista, szünet, prioritás, folytatás újraindítás után.
 
 ## Nyitott kérdések

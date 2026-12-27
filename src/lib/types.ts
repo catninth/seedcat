@@ -206,3 +206,14 @@ export type PathKind = 'folder' | 'torrent' | 'openBackup' | 'saveBackup';
 export type ExportRequest =
   | { kind: 'backup'; path: string; ids: TorrentId[] | null; includeSettings: boolean }
   | { kind: 'torrentFiles'; folder: string; ids: TorrentId[] | null };
+
+export type UpdatePhase = 'idle' | 'checking' | 'latest' | 'available' | 'downloading' | 'installing' | 'error';
+
+export interface UpdateState {
+  phase: UpdatePhase;
+  current: string;
+  version: string | null;
+  notes: string | null;
+  progress: number | null;
+  error: string | null;
+}

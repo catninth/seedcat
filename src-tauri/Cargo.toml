@@ -24,13 +24,17 @@ description = "SeedCat"
 tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
+async-trait = "0.1"
+catninth-updater = { git = "https://github.com/catninth/updater", rev = "84c3cdf9c79ba3df160bc681231288008253724a", features = ["tauri"] }
 engine = { path = "crates/engine" }
 model.workspace = true
 rfd = { version = "0.18.0", default-features = false }
 rusqlite = "0.44.0"
 serde.workspace = true
+serde_json.workspace = true
 tauri = { version = "2.13.1", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-updater = "2.11"
 transfer = { path = "crates/transfer" }
 trash = "5.4.2"
 windows = { version = "0.62.2", features = [

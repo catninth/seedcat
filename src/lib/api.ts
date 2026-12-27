@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { createMockApi } from '@/lib/mock';
 import type {
   AddRequest, ExportRequest, ExportResult, FilePriority, ImportPreview, ImportRequest, ImportResult, ImportSource, PathKind, PathReplacement, QueueMove, SessionStats, Settings,
-  TorrentDetails, TorrentId, TorrentLimits, TorrentPreview, TorrentPriority, TorrentSource, TorrentSummary, TorrentUpdate,
+  TorrentDetails, TorrentId, TorrentLimits, TorrentPreview, TorrentPriority, TorrentSource, TorrentSummary, TorrentUpdate, UpdateState,
 } from '@/lib/types';
 
 export interface Api {
@@ -37,6 +37,10 @@ export interface Api {
   relocateImport(token: string, pathReplacements: PathReplacement[]): Promise<ImportPreview>;
   runImport(request: ImportRequest): Promise<ImportResult>;
   runExport(request: ExportRequest): Promise<ExportResult>;
+  updateState(): Promise<UpdateState | null>;
+  onUpdateState(handler: (state: UpdateState) => void): Promise<() => void>;
+  checkUpdate(): Promise<void>;
+  installUpdate(): Promise<void>;
 }
 
 const tauriApi: Api = {
@@ -70,6 +74,10 @@ const tauriApi: Api = {
   relocateImport: (token, pathReplacements) => invoke('relocate_import', { token, pathReplacements }),
   runImport: request => invoke('run_import', { request }),
   runExport: request => invoke('run_export', { request }),
+  updateState: () => invoke('update_state'),
+  onUpdateState: handler => listen<UpdateState>('update-state', event => handler(event.payload)),
+  checkUpdate: () => invoke('check_update'),
+  installUpdate: () => invoke('install_update'),
 };
 
 export const api: Api = isTauri() ? tauriApi : createMockApi();

@@ -1,8 +1,8 @@
 # A felület feladatai
 
-Ez a leírás azt sorolja fel, mit kell a felületnek tudnia. A kinézetről, az elrendezésről, a színekről, az ikonokról és a betűkről nem dönt. Ahol felirat szerepel, az a kódban lévő szöveget idézi, a megfogalmazás változhat.
+Ez a leírás azt sorolja fel, mit tud a felület, és mit kell megtartania, ha a kinézete változik. A kinézetről, az elrendezésről, a színekről, az ikonokról és a betűkről nem dönt. Ahol felirat szerepel, az a kódban lévő szöveget idézi, a megfogalmazás változhat.
 
-A működés nagy része kész a `src/logic` mappában. A felület ezt köti be, és a motort csak a `src/lib/api.ts`-en keresztül éri el. A belépési pont a `src/app.tsx`.
+A működés a `src/logic` mappában van, a kirajzolás a `src/components` és a `src/features` mappában. A felület a motort csak a `src/lib/api.ts`-en keresztül éri el. A belépési pont a `src/app.tsx`.
 
 ## 1. A program állapotai
 
@@ -65,6 +65,7 @@ Minden állapot megkülönböztethető, és nem csak szín jelöli (`torrent_sta
 
 - Nem betölthető torrentek száma. Tudatni kell, hogy a letöltött fájlok megmaradtak, és a torrentet újra hozzá kell adni. Bezárható.
 - Hiányzó fájlú torrentek száma. Innen nyílik a hiányzó fájlok ablaka.
+- Új verzió: a verziószám, a telepítés, és közben a letöltés állása. Bezárható, az adott verziónál nem jön vissza a következő indításig (`use_updater`).
 
 ### Összesített adatok
 
@@ -166,7 +167,8 @@ A szakaszok és mezőik a `settings_fields`-ben vannak, a varázsló ugyanezeket
 - A téma és a színtéma mentés előtt is azonnal látszik, elvetéskor visszaáll (`preview`).
 - A választható színtémákat a felület határozza meg, a `palette` mező csak az azonosítójukat tárolja. Ismeretlen azonosítónál az alapértelmezett érvényes.
 - A hibás mező a helyén jelez, és megakadályozza a mentést. Ha másik szakaszban van, a felület odavisz (`number_input`, `missingFolder`, `sectionOf`).
-- Az üres korlát jelentése: nincs korlát.
+- Az üres korlát jelentése: nincs korlát. A sebességkorlát MB/s-ban adható meg. Több torrent eltérő korlátja csak akkor változik, ha a mezőt átírták.
+- Látszik a program verziója, és kézzel is kereshető frissítés. A keresés és a telepítés hibája itt jelenik meg.
 - Mentési hibánál az üzenet látszik, a beírt értékek megmaradnak.
 
 ## 9. Beállítási varázsló

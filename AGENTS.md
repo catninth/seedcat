@@ -26,7 +26,8 @@
 
 ## Felület
 
-- A repóban még nincs kinézet. A felület követelményei a [`docs/design_requirements.md`](docs/design_requirements.md)-ben vannak; ha egy működés változik, az is változik.
+- A felület követelményei a [`docs/design_requirements.md`](docs/design_requirements.md)-ben vannak; ha egy működés változik, az is változik.
+- A kinézet a `src/styles.css`-ben, a közös elemek a `src/components`-ben, a képernyők a `src/features`-ben vannak. Szín csak a stíluslap változóiból jöhet, így minden téma és színtéma egyszerre változik.
 - A `src/logic` nem tartalmazhat színt, ikont, stílusosztályt vagy elrendezést.
 
 ## Újrahasznosítás
@@ -34,7 +35,7 @@
 Új működés, funkcionális hibajavítás vagy refaktor előtt a [`reusable-content`](.claude/skills/reusable-content/SKILL.md) skill szerint kell dönteni.
 
 - Előbb meg kell keresni a képesség meglévő gazdáját. Ha van, azt kell használni vagy ott bővíteni.
-- Az első felhasználásnál a kód a kérő funkció saját mappájában marad. Közös helyre a második, már létező hívónál kerül: nézettől független működés a `src/logic`-ba, kirajzolt elem a felület saját mappájába.
+- Az első felhasználásnál a kód a kérő funkció saját mappájában marad. Közös helyre a második, már létező hívónál kerül: nézettől független működés a `src/logic`-ba, kirajzolt elem a `src/components`-be.
 - „Később más is használhatja” nem indok. Nincs előre épített bővítési pont és általános `utils` gyűjtő.
 - Ha egy megoldás kivált egy másikat, a régi ugyanabban a változásban törlődik.
 

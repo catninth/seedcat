@@ -2,7 +2,7 @@ import type { FilePriority, TorrentFile } from '@/lib/types';
 
 export interface FileNodeTotals {
   sizeBytes: number;
-  completedBytes: number;
+  progress: number;
   checked: boolean | 'indeterminate';
   priority: FilePriority | null;
 }
@@ -20,18 +20,28 @@ export interface FileNode {
 export const wantedBytes = (files: TorrentFile[]): number => files.reduce((sum, file) => file.priority === 'skip' ? sum : sum + file.sizeBytes, 0);
 
 function fileNodeTotals(files: TorrentFile[]): FileNodeTotals {
-  const first = files[0]?.priority ?? null;
+  const priorities = new Set<FilePriority>();
   let sizeBytes = 0;
-  let completedBytes = 0;
+  let wanted = 0;
+  let completed = 0;
   let skipped = 0;
-  let uniform = true;
   for (const file of files) {
     sizeBytes += file.sizeBytes;
-    completedBytes += file.completedBytes;
-    if (file.priority === 'skip') skipped += 1;
-    if (file.priority !== first) uniform = false;
+    if (file.priority === 'skip') {
+      skipped += 1;
+      continue;
+    }
+    priorities.add(file.priority);
+    wanted += file.sizeBytes;
+    completed += file.completedBytes;
   }
-  return { sizeBytes, completedBytes, checked: skipped === 0 ? true : skipped === files.length ? false : 'indeterminate', priority: uniform ? first : null };
+  const [priority] = priorities;
+  return {
+    sizeBytes,
+    progress: wanted ? completed / wanted : 1,
+    checked: skipped === 0 ? true : skipped === files.length ? false : 'indeterminate',
+    priority: priorities.size > 1 ? null : priority ?? 'skip',
+  };
 }
 
 const EMPTY_TOTALS = fileNodeTotals([]);

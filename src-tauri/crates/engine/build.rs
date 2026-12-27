@@ -72,6 +72,10 @@ fn install_libtorrent(root: &Path) -> PathBuf {
 }
 
 fn find_vcpkg() -> PathBuf {
+    println!("cargo::rerun-if-env-changed=VCPKG_INSTALLATION_ROOT");
+    if let Some(folder) = env::var_os("VCPKG_INSTALLATION_ROOT") {
+        return PathBuf::from(folder).join("vcpkg.exe");
+    }
     let program_files = env::var("ProgramFiles(x86)").expect("hiányzik a ProgramFiles(x86) változó");
     let output = Command::new(Path::new(&program_files).join("Microsoft Visual Studio/Installer/vswhere.exe"))
         .args(["-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.Vcpkg", "-property", "installationPath", "-utf8"])

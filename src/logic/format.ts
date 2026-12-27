@@ -41,4 +41,17 @@ export function formatDuration(seconds: number): string {
 
 export const formatDate = (epochSeconds: number): string => dateTime.format(epochSeconds * 1000);
 
+const time = new Intl.DateTimeFormat('hu-HU', { hour: '2-digit', minute: '2-digit' });
+const monthDay = new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric' });
+const yearMonth = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'short' });
+
+export function formatShortDate(epochSeconds: number, now: number = Date.now()): string {
+  const date = new Date(epochSeconds * 1000);
+  const today = new Date(now);
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return `ma ${time.format(date)}`;
+  if (date.toDateString() === yesterday.toDateString()) return 'tegnap';
+  return (date.getFullYear() === today.getFullYear() ? monthDay : yearMonth).format(date);
+}
+
 export const collator = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });

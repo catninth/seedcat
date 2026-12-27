@@ -19,6 +19,16 @@ const SUBSCRIPTION_TIME: Duration = Duration::from_millis(300);
 #[derive(Default)]
 pub struct Closing(AtomicBool);
 
+impl Closing {
+    pub fn begin(&self) -> bool {
+        !self.0.swap(true, Ordering::AcqRel)
+    }
+
+    pub fn cancel(&self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 pub fn create(app: &AppHandle, data_directory: Option<PathBuf>, visible: bool) -> tauri::Result<()> {
     let config = app.config().app.windows[0].clone();
     let mut builder = WebviewWindowBuilder::from_config(app, &config)?.visible(visible).focused(visible).on_navigation(|url| url.host_str().is_some_and(|host| host == "tauri.localhost" || (cfg!(debug_assertions) && host == "localhost")));
@@ -55,7 +65,7 @@ pub fn show(app: &AppHandle) {
     }
 }
 
-fn hide(app: &AppHandle) {
+pub fn hide(app: &AppHandle) {
     if let Some(window) = main(app) {
         let _ = window.hide();
     }
@@ -98,7 +108,7 @@ fn deliver(app: &AppHandle, sources: &[TorrentSource]) {
 }
 
 pub fn quit(app: &AppHandle) {
-    if app.state::<Closing>().0.swap(true, Ordering::AcqRel) {
+    if !app.state::<Closing>().begin() {
         return;
     }
     hide(app);
