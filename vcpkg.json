@@ -1,0 +1,6 @@
+{
+  "name": "seedcat",
+  "version": "0.1.0",
+  "builtin-baseline": "2f5a750a236d056eac8007ccf8a4bf30b016e80c",
+  "dependencies": [{ "name": "libtorrent", "default-features": false }]
+}

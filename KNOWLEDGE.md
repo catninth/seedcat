@@ -1,0 +1,61 @@
+# Tudástár
+
+## Döntések
+
+- **libtorrent 2.1.3**, vcpkg-ból, statikusan linkelve. A Rust-könyvtárakból (librqbit) hiányzik a fájlprioritás, a sor és a titkosítás.
+- **Egy Rust-szál** birtokolja a munkamenetet. A felület Tauri-parancsot küld, és másodpercenként csak a megváltozott torrenteket kapja meg.
+- **`TorrentRecord`** a motor és az import/export közös adatcsomagja. Passkeyt tartalmazhat, ezért nincs `Debug` és `Serialize` megvalósítása.
+- **Importált torrent szüneteltetve érkezik**, hogy két kliens ne jelentse egyszerre ugyanazt a torrentet, és privát trackerrel csak a felhasználó döntése után legyen kapcsolat.
+- **uTorrent darabtérképe (`have`) nem dokumentált**, ezért nem használjuk. Kész torrentnél fájlméret és mintadarabok, részlegesnél teljes ellenőrzés dönt.
+- **uTorrent részfájlja:** a kihagyott fájllal közös darab kihagyott részét a uTorrent a torrent mappájában, a `~uTorrentPartFile_…` nevű fájlban tartja. Enélkül a határdarabok importkor hiányoznának, és a torrent 97–99,9%-on állna. Ellenőrzés vagy indítás után, ha kért határdarab hiányzik, a motor ebből és a lemezen lévő fájlokból összerakja a darabot, és csak egyező SHA-1 esetén adja át a libtorrentnek (`add_piece`). A kihagyott rész a libtorrent saját `.parts` fájljába kerül, ezért a uTorrent részfájlja utána törölhető. A korábban importált torrentek a következő indításkor pótlódnak. A részfájl csak olvasásra nyílik meg. Sikertelen pótlás legközelebb a következő indításkor vagy ellenőrzéskor fut újra.
+- **Részfájlból átvett darab felülírással kerül be.** A mentett állapotban késznek jelölt blokkokat a libtorrent alapból kihagyja, és ha azok a lemezen hibásak, a jó adattal kiegészített darab ellenőrzése is elbukik. Bukás után azonnal, egyébként 5, 30 és 120 másodperc múlva próbálja újra a motor, összesen legfeljebb négyszer. Minden indulás és újraellenőrzés új sorozatot kezd. Kivétel: ha egy darab minden blokkja késznek van jelölve, de a `.parts` fájl hiányzik, a libtorrent már betöltéskor hibával megáll, ilyenkor újraellenőrzés kell.
+- **A részfájl felépítése:** a fejléc `n` darab little-endian u32, `n = ceil(teljes méret / 65536)`, bejegyzésenként a torrent egy 64 KiB-os blokkja. A 0 hiányzó blokk, `v > 0` esetén a blokk helye `n*4 + (v-1)*65536`. Az utolsó tárolt blokk rövidebb lehet. A név utótagjának jelentése nem ismert, ezért a motor az előtag alapján keres. Egyfájlos torrentnél nincs határdarab, ott nem keres.
+- **Írásvédett fájl:** a uTorrent a kész fájlokat írásvédetté teheti, így a közös darabok átvétele és a hibás darab újratöltése sem tudna beléjük írni. A motor a védelmet csak azon a kért fájlon oldja fel, amelynek hiányzik darabja, és csak részfájlból átvett darabnál vagy indított letöltésnél. Ép fájl írásvédett marad. Áthelyezéshez (másik meghajtóra is) és Lomtárba tételhez a Windows nem igényli a feloldást.
+- **Sikertelen lemezírás:** a libtorrent a darabot már a sikeres ellenőrzőösszegnél meglévőnek veszi, és késznek jelöli a torrentet. Ha a lemezre írás ezután nem sikerül (például más program zárolja a fájlt), a darab elvész, de a kész állapot hiba nélkül megmarad: ez volt a „Seedelés 99,9%”. Írási hiba után ezért a motor újra letölthetővé teszi az elveszett darabot, minden fájlt kérő torrentnél teljes ellenőrzéssel. A következő írási kísérlet 10 perc múlva vagy a felhasználó indítására jön.
+- **Kihagyott fájlú, kész torrent bejelentése:** a libtorrent ilyenkor `event=paused`-ot küld (BEP 21), de előtte nem küld `started`-ot, és `started` nélkül a leállításkor `stopped`-ot sem, így a tracker a leállítás után is aktívnak láthatja. A `PartialSeedPlugin` ezért induláskor `started`-ot kér, és addig ismétli, amíg egy tracker el nem fogadja. A `left` és a statisztika változatlanul a valós érték. A megoldás a libtorrent belső fejléceire épül, verzióváltáskor a részleges seed tesztjeit kell nézni. Ha a `dont_count_slow_torrents` bekapcsol, az inaktív torrent nem kap `tick`-et, ezért az ismétlést akkor újra kell gondolni.
+- **Sorhely** csak várakozó vagy futó letöltésnek van. A szünetelő és a hibás torrentnek a felületen nincs, de az eredeti helyét a libtorrent sora és az adatbázis megőrzi, újraellenőrzéskor is. Az aktív letöltések számába egyik sem számít bele.
+- **Sorlimitek:** a libtorrent `active_seeds`, `active_limit` és `active_tracker_limit` értéke együtt állítandó, különben sok seed mellett egy részük csendben nem fut.
+
+- **vcpkg `builtin-baseline` rögzítve**, mert a Visual Studio beépített alapja csak a libtorrent 2.0.11-et ismeri.
+- **A híd a libtorrent saját fordítási beállításaival készül**, a vcpkg által telepített CMake-fájlból kiolvasva. Eltérő `TORRENT_ABI_VERSION` mellett a közös típusok memóriakiosztása más, és a híd hibajelzés nélkül rossz értékeket olvas (például a trackerek állapotánál).
+- **Statikus futtatókörnyezet (`crt-static`)**, így nem kell külön VC++ csomag.
+- **Hiányzó vagy megváltozott adatnál** a torrent hibába kerül, nem tölt újra, és a jó resume-fájlt nem írja felül.
+- **Hiányzó fájlok figyelése:** a letöltés alatti torrentet másodpercenként, a többit 5 másodpercenként nézi a motor. Hiány csak akkor számít, ha a libtorrent kiírta a memóriában lévő adatot, és a fájl utána sincs meg. Áthelyezés és ellenőrzés közben nincs vizsgálat, a kihagyott fájl nem számít.
+- **Megváltozott fájl:** ha a fájlok megvannak, de a méretük vagy ellenőrzéskor a tartalmuk eltér a mentettől, külön hibaszöveg jelzi. A `missing_files` ilyenkor is igaz, így ugyanaz az újratöltés vezet ki belőle, és csak a hibás darabokat tölti le. A kész fájl hosszát a motor maga nézi, mert a libtorrent a megcsonkított fájlt is elfogadta a resume-adattal. Azonos hosszú, de más tartalmat csak ellenőrzés talál meg.
+- **Letöltés közben törölt fájlt** a libtorrent a következő íráskor azonnal újra létrehozza, ezért a létezés nem elég: a fájl NTFS-azonosítójának változása is hiányt jelent.
+- **Hiány után** az indítás és az újraellenőrzés csak ellenőriz. Akkor folytatódik a torrent, ha minden korábban meglévő darab visszakerült. A hiány ténye (`files_went_missing`) az adatbázisban, a korábbi darabtérkép a resume-fájlban marad, így újraindítás után sem indul újra a letöltés. Új letöltés csak a `download_missing_files` hívására indul, és elérhetetlen meghajtónál hibát ad.
+- **Ismert seedek újrafelvétele:** a libtorrent a kész torrentnél kizárja a seedeket a kapcsolatjelöltek közül, és ezt csak kapcsolódáskor számolja újra. Ha a torrent később megint letölt, és csak seedeket ismer, soha nem kapcsolódik. Frissen bontott kapcsolatnál 60 másodpercet vár. Ezért letöltésre váltáskor, ha nincs használható kapcsolat, a motor törli és újra felveszi az ismert peereket.
+- **`torrent_connect_boost` kikapcsolva:** a libtorrent minden induló torrentnek 30 azonnali kapcsolódást ad, és ezt levonja a közös, másodpercenkénti 30-as keretből. Sok seedelő torrent indulásakor a letöltés így torrentenként nagyjából egy másodpercig nem próbálkozott újabb peerrel. A közös keretből a letöltő torrent 10:1 arányban kap elsőbbséget.
+- **Torrentprioritás** sávszélesség-arány is (1:16:128), csak szűk keresztmetszetnél látszik. Kész torrentnek nincs sorhelye.
+- **Figyelő port:** a Windows UDP-portokat tarthat fenn. Ilyenkor a motor másik szabad portra vált, a beállítás marad. A `SessionStats.listen_port` a ténylegesen használt port.
+- **`TorrentRecord` mezői:** az `id` v1-es infohash kisbetűs hexában, hibridnél is. A `save_path` a gyökérmappa vagy az egyetlen fájl szülőmappája. A `renamed_files` ehhez relatív vagy abszolút. A resume-adattal szemben a rekord mezői az irányadók.
+- **`iso_weekdays`:** 1 = hétfő, 7 = vasárnap. Az éjfélen átnyúló sáv a kezdőnaphoz tartozik.
+- **`AddRequest.file_priorities`** az előnézet fájljainak sorrendjét követi.
+- **`Finished`** azt jelenti, hogy a seedcél teljesült.
+- **Csak v2-es torrent** nem kerülhet a saját mentésbe. Az export ezek nevét az `ExportResult.skipped` listában adja vissza.
+- **`Settings` mezőinek változásakor** a mentés verzióját is emelni kell, különben a régi mentés hibásnak számít.
+- **Megnyitási kérés** (`open-request`) addig vár, amíg a felület a `preview_torrent` hívással meg nem nyitja. Az oldal betöltése utáni első `list_torrents` jelzi, hogy a felület kész: ekkor indulnak el a várakozó kérések. Ezért a főnézetnek az `open-request` eseményre a `list_torrents` hívása előtt kell feliratkoznia.
+- **Lomtár:** a `trash` 5.4 csak áthelyezni tud, véglegesen törölni nem. Ha az adat nem fér a Lomtárba, vagy a meghajtón nincs Lomtár, hibát ad, és az adat a helyén marad.
+- **Társítás és automatikus indítás** a `HKCU` alá kerül. A felülírt értékek a `Software\SeedCat\Replaced` kulcsban várják a visszaállítást. Amit közben más program írt át, ahhoz a visszavonás nem nyúl.
+- **Mentésből átvett beállításnál** az indítás, a társítás és a kezdőbeállítás állapota a gépé marad. A mappák csak akkor változnak, ha a gépen léteznek.
+- **Leállás:** kilépéskor legfeljebb 20, a Windows leállításakor 4 másodperc. A telepítő a Windows Restart Manageren át zárja be a futó programot, ez ugyanazon az úton megy.
+- **Külön adatmappa külön példány:** az azonosító az adatmappából is készül, így a próbaindítás nem a telepített programnak adja át a kérését.
+- **Importnál** a teljes ellenőrzést igénylő torrentek kerülnek a végére, különben merevlemezen a két olvasás egymást lassítja.
+
+## Kipróbálva
+
+- A libtorrent 2.1.3 a megadott `pieces`, feltöltött mennyiség, seedidő és hozzáadási idő alapján teljes ellenőrzés nélkül seedel (Python-csomaggal, hálózat nélkül).
+- **126 uTorrent-torrent importja** külön profilba, helyi figyelőre cserélt trackerrel: 36 másodperc merevlemezről, minden statisztika, útvonal és kihagyott fájl egyezik, trackerhez egyetlen kapcsolat sem ment. A teljes ellenőrzés után is szünetben marad.
+- **Élő letöltés** hivatalos Debian ISO-val: magnetből fájllista, szünet, prioritás, folytatás újraindítás után.
+
+## Nyitott kérdések
+
+- **Adatra váró letöltés a sorban:** az a futó letöltés, amelyik nem kap adatot, elfoglal egy helyet az aktív letöltések közül (`dont_count_slow_torrents = false`), így néhány elakadt torrent megállíthatja a sort. A javaslat a bekapcsolása: a libtorrent a 2 KiB/s alatt letöltő torrentet egy türelmi idő után nem számolja bele. Ára, hogy ilyenkor a beállítottnál több letöltés futhat.
+- Engedi-e a kívánt privát tracker ezt a klienst. Átállás előtt a felhasználónak kell megnéznie a tracker szabályzatában.
+- **Félig letöltött darab újraindításkor:** a resume-adatban a még ki nem írt blokk nem számít késznek (`unfinished`, 0 kész blokk), ez egészséges letöltésnél is így van. Nagy daraboknál emiatt újraindításkor legfeljebb darabonként a teljes darabméretnyi adat töltődhet le újra.
+
+## Eredet
+
+- A kód a korábbi TorrentKliens `420aaab` commitjából jött át, a kinézet nélkül. A név, az adatmappa, a rendszerleíró kulcsok, a user agent (`SeedCat/…`) és a peer id előtagja (`-SC0100-`) új, ezért a két program egymás mellett is telepíthető. Ugyanazt a privát torrentet egyszerre csak az egyik futtassa.
+- **A mentés formátuma és `.tkbackup` végződése változatlan**, így a TorrentKliens mentése a SeedCatbe importálható.
+- **A színtéma (`palette`)** a beállításokban szabad szöveg, alapértéke `default`. A motor nem értelmezi; a jelentését a felület adja.

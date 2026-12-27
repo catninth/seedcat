@@ -1,0 +1,22 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+links = "torrent-rasterbar"
+
+[dependencies]
+cxx = "1.0.206"
+model.workspace = true
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
+sha1 = "0.11.0"
+thiserror.workspace = true
+time = { version = "0.3", features = ["local-offset"] }
+
+[build-dependencies]
+cxx-build = "1.0.206"
+
+[dev-dependencies]
+tempfile = "3.27.0"

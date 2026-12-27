@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+src-tauri/gen/
+vcpkg_installed/
+dev-data/
+*.resume
+resume.dat
+settings.dat
+*.tkbackup
+*.torrent
+.claude/worktrees/
+.claude/settings.local.json

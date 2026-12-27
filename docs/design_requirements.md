@@ -1,0 +1,218 @@
+# A felület feladatai
+
+Ez a leírás azt sorolja fel, mit kell a felületnek tudnia. A kinézetről, az elrendezésről, a színekről, az ikonokról és a betűkről nem dönt. Ahol felirat szerepel, az a kódban lévő szöveget idézi, a megfogalmazás változhat.
+
+A működés nagy része kész a `src/logic` mappában. A felület ezt köti be, és a motort csak a `src/lib/api.ts`-en keresztül éri el. A belépési pont a `src/app.tsx`.
+
+## 1. A program állapotai
+
+| Állapot | Mit kell tudni | Kód |
+|---|---|---|
+| Betöltés | a beállítások megérkezéséig nincs mit mutatni | `use_app` |
+| A beállítások nem tölthetők be | hibaüzenet és újrapróbálás | `error`, `retry` |
+| Első indítás | a varázsló nyílik meg, és nem lehet kilépni belőle | `setupOpen`, `cancelSetup` |
+| Főnézet | torrentlista és minden, ami hozzá tartozik | `use_torrents` |
+
+- Egyszerre egy párbeszéd látszik. Ha több torrent megnyitása érkezik egymás után, sorban következnek (`openDialog`, `closeDialog`).
+- Megnyitási kérés jöhet fájlból, magnet linkből, az ablakba ejtett fájlból és a program második indításából. Mind a hozzáadást nyitja meg.
+- A háttérben futó műveletek hibája rövid értesítésben jelenik meg (`setErrorReporter`).
+
+## 2. Főnézet
+
+### Torrentlista
+
+- Több száz torrentet is akadás nélkül kezel, másodpercenkénti frissítéssel.
+- Oszlopok (`TORRENT_COLUMNS`): név, állapot, méret, letöltés, feltöltés, hátralévő idő, arány, sorhely, seedek, peerek, címkék, prioritás, hozzáadva. Alapból rejtve: elkészült, feltöltve, seedidő, célmappa.
+- Bármelyik oszlop szerint rendezhető, mindkét irányban. Alapból a legújabb van elöl.
+- Az oszlopok szélessége állítható, a név kivételével mindegyik elrejthető. A szélesség, a láthatóság és a rendezés megmarad (`use_stored_state`).
+- Látszik, hogy a torrent privát-e.
+- Kijelölés: egy, több, tartomány, mind, semmi, egérrel és billentyűzettel (`row_selection`).
+- Dupla kattintás megnyitja a torrent mappáját.
+
+### Állapot
+
+Minden állapot megkülönböztethető, és nem csak szín jelöli (`torrent_status`):
+
+| Állapot | Mikor |
+|---|---|
+| Letöltés | érkezik adat |
+| Adatra vár | letöltene, de 10 másodperce nem jön adat |
+| Fájllista lekérése | magnet link után |
+| Ellenőrzés, Áthelyezés | a lemezen dolgozik |
+| Letöltéshez sorban áll, Seedhez sorban áll | a kettő külön állapot |
+| Seedelés | kész és fut |
+| Kész | kész és áll |
+| Leállítva | félkész és áll |
+| Hiba | a hiba szövege jelenik meg az állapot neve helyett |
+
+- Félkész torrentnél látszik a százalék. Hiányzó fájloknál nincs százalék, és az állapot egyértelműen hibát jelez.
+- A kényszerített indítás látszik, amíg a torrent fut.
+
+### Szűrés és keresés
+
+- Állapot szerint: összes, letöltés, seedelés, leállítva, hiba. Mindegyiknél látszik a darabszám (`countFilters`).
+- Címke szerint: minden címke, egy adott címke, címke nélküli, darabszámmal. Ha a kiválasztott címke megszűnik, a szűrő visszaáll (`usableLabelFilter`).
+- Név szerinti keresés, több szóval is. Törölhető.
+- A kijelölésből csak a látható torrentekre hat a művelet.
+
+### Üres lista
+
+- Nincs torrent: innen indítható a hozzáadás és az importálás.
+- Nincs találat: a szűrők egy lépésben törölhetők.
+- A lista nem tölthető be: hibaüzenet.
+
+### Figyelmeztetések
+
+- Nem betölthető torrentek száma. Tudatni kell, hogy a letöltött fájlok megmaradtak, és a torrentet újra hozzá kell adni. Bezárható.
+- Hiányzó fájlú torrentek száma. Innen nyílik a hiányzó fájlok ablaka.
+
+### Összesített adatok
+
+- A torrentek száma és összmérete, kijelölésnél a kijelölteké.
+- Teljes letöltési és feltöltési sebesség, korlát esetén a korláttal.
+- DHT-csomópontok száma.
+- A ténylegesen használt port, vagy az, hogy a beállított port nem nyílt meg.
+- Az összes forgalom alakulása az utolsó 5 percben (`rate_history`).
+
+## 3. Műveletek a torrentekkel
+
+A `createTorrentCommands` adja meg, mi mikor érhető el (`can`). Ami nem érhető el, azt a felület jelzi. Mindegyik több kijelölt torrentre is működik, ahol a táblázat mást nem mond.
+
+| Művelet | Megjegyzés |
+|---|---|
+| Indítás | hiányzó fájlnál a hiányzó fájlok ablaka nyílik meg |
+| Kényszerített indítás | a sort megkerüli |
+| Leállítás | egy művelet van, külön szünet nincs |
+| Prioritás | magas, normál, alacsony; eltérő kijelölésnél nincs kiválasztott érték |
+| Mozgatás a sorban | legelőre, előrébb, hátrébb, leghátra |
+| Címke | meglévő be- és kikapcsolása, új létrehozása; jelzi, ha csak a kijelöltek egy részén van rajta |
+| Sebességkorlát | letöltés és feltöltés külön; az üres mező jelentése: nincs korlát |
+| Tracker frissítése | |
+| Újraellenőrzés | |
+| Áthelyezés | új mappa, az áthelyezendő adat mérete és a szabad hely |
+| Hiányzó fájlok | csak akkor, ha van ilyen |
+| Mappa megnyitása | egyetlen torrentnél |
+| Exportálás | |
+| Eltávolítás a listából | a fájlok maradnak |
+| Eltávolítás adatokkal | a fájlok a Lomtárba kerülnek |
+
+### Megerősítések
+
+- **Eltávolítás:** megnevezi az érintett torrenteket, és egyértelművé teszi, hogy a fájlok maradnak vagy a Lomtárba kerülnek. Adattörlésnél látszik a méret, és a művelet jól elkülönül a sima eltávolítástól.
+- **Hiányzó fájlok:** felsorolja a torrenteket és a mappájukat. Két kimenete van: újratöltés, amely csak a hiányzó részeket hozza le, vagy eltávolítás a listából. Magától egyik sem történik meg.
+
+## 4. Részletek
+
+Egyetlen kijelölt torrentről szól. Több kijelöltnél a darabszám látszik, kijelölés nélkül az, hogy nincs mit mutatni. Elrejthető, a mérete, az állapota és a kiválasztott rész megmarad. Betöltés és hiba is megjeleníthető (`use_torrent_details`).
+
+| Rész | Tartalma |
+|---|---|
+| Fájlok | mappafa mérettel és készültséggel; fájlonként és mappánként kihagyható, és prioritás adható (`file_nodes`) |
+| Info | állapot, készültség, letöltve, feltöltve, arány, eldobott adat, seedidő, korlátok, célmappa, teljes méret, darabok, privát-e, dátumok, készítő, megjegyzés, azonosító |
+| Peerek | rendezhető lista (`PEER_COLUMNS`), a titkosított kapcsolat jelölésével |
+| Trackerek | rendezhető lista (`TRACKER_COLUMNS`), a hibaüzenettel; a cím mindig maszkolt |
+| Grafikon | letöltés és feltöltés az utolsó 5 percben, bármely időpont értéke leolvasható; kijelölés nélkül az összes forgalom |
+
+A fájlfa több ezer fájllal is használható, a mappák becsukhatók, és a részben kiválasztott mappa megkülönböztethető.
+
+## 5. Hozzáadás
+
+1. **Forrás:** magnet link vagy `.torrent` útvonala, tallózással is. Hibás szövegnél üzenet (`parseSource`).
+2. **Beolvasás:** magnetnél a fájllista lekérése tovább tarthat, közben megszakítható (`use_preview`).
+3. **Beállítás** (`use_add_form`):
+   - név, megjegyzés, privát-e,
+   - fájlok kiválasztása és prioritása, mind és egyik sem, a kiválasztottak száma és mérete,
+   - célmappa, alapból az alapértelmezett; látszik a szabad hely, és ha kevés, akkor az is, mennyi hiányzik,
+   - prioritás, címkék (meglévőből vagy új), azonnali indítás.
+4. Ha a torrent már a listában van, ez látszik, és nem adható hozzá újra.
+
+Hibánál a kitöltött adatok megmaradnak.
+
+## 6. Importálás
+
+A főnézetből és a varázslóból is elérhető (`use_import`).
+
+1. **Forrás:** uTorrent (az adatmappa elhagyható, ekkor a szokásos helyen keres) vagy saját biztonsági mentés.
+2. **Előnézet:**
+   - lista (`IMPORT_COLUMNS`), soronként kiválasztható; mind és egyik sem,
+   - a problémás elemek oka és száma; a mappáján kívülre író torrent külön jelölve, alapból nincs kiválasztva,
+   - figyelmeztetés, ha a uTorrent még fut, és újraolvasás,
+   - mappacsere régi és új útvonallal, többször is; utána a lista magától újraszámolódik,
+   - a listában lévők felülírása, és ha a mentés tartalmaz ilyet, a beállítások átvétele.
+3. **Eredmény:** hibátlan importnál nincs külön lépés, elég egy rövid értesítés a darabszámmal. Ha valami kimaradt vagy nem sikerült, látszik, melyik torrent és miért.
+
+Az importált torrentek állnak, amíg a felhasználó el nem indítja őket.
+
+## 7. Exportálás
+
+- Az összes vagy a kijelölt torrentek (`use_export_form`).
+- Formátum: biztonsági mentés, választhatóan a beállításokkal, vagy `.torrent` fájlok egy mappába.
+- Az export előtt látszik, hogy a fájl a privát trackerek személyes azonosítóját is tartalmazza, ezért nem adható tovább.
+- Siker után értesítés a hellyel. Ha torrentek kimaradtak, a nevük felsorolva látszik.
+
+## 8. Beállítások
+
+A szakaszok és mezőik a `settings_fields`-ben vannak, a varázsló ugyanezeket használja.
+
+| Szakasz | Mezők |
+|---|---|
+| Megjelenés és indulás | téma (rendszer, világos, sötét), színtéma, indulás a Windowszal, bezáráskor a tálcán marad |
+| Mappák | letöltések mappája, külön mappa a félkész letöltéseknek, szabad hely |
+| Sebesség és időzítés | letöltési és feltöltési korlát; más korlát megadott időben, napokra |
+| Hálózat | port, véletlen port, port megnyitása a routeren, titkosítás; DHT, PEX, LSD a nyilvános torrentekhez |
+| Sor és seedcél | egyszerre futó letöltések és seedek száma; leállás aránynál vagy idő után |
+| Társítás | `.torrent` fájlok és magnet linkek megnyitása ezzel a programmal |
+
+- A téma és a színtéma mentés előtt is azonnal látszik, elvetéskor visszaáll (`preview`).
+- A választható színtémákat a felület határozza meg, a `palette` mező csak az azonosítójukat tárolja. Ismeretlen azonosítónál az alapértelmezett érvényes.
+- A hibás mező a helyén jelez, és megakadályozza a mentést. Ha másik szakaszban van, a felület odavisz (`number_input`, `missingFolder`, `sectionOf`).
+- Az üres korlát jelentése: nincs korlát.
+- Mentési hibánál az üzenet látszik, a beírt értékek megmaradnak.
+
+## 9. Beállítási varázsló
+
+- Lépései: a beállítások hat szakasza, importálás, összegzés (`use_setup`).
+- Előre, vissza és a már elért lépésekre közvetlenül is lehet lépni.
+- Minden lépés kihagyható, ekkor az eredeti érték marad.
+- Hibátlan import után magától az összegzésre lép.
+- Az összegzés minden beállítást felsorol (`summary_rows`), és mindegyik szakaszhoz vissza lehet menni. A színtéma nevét a felület teszi hozzá.
+- Később a főnézetből is megnyitható, ekkor megszakítható.
+
+## 10. További belépési pontok a főnézetből
+
+Hozzáadás, importálás, összes exportálása, téma váltása, beállítások, beállítási varázsló.
+
+## 11. Billentyűk
+
+| Billentyű | Művelet |
+|---|---|
+| Ctrl+O | hozzáadás |
+| Ctrl+V | magnet link hozzáadása, ha nem szövegmezőben történik |
+| Ctrl+F | keresés |
+| nyilak, PageUp, PageDown, Home, End | mozgás; Shifttel tartomány, Ctrllal kijelölés nélkül |
+| Szóköz | az aktuális sor kijelölésének váltása |
+| Ctrl+A, Esc | mindent kijelöl, kijelölés törlése |
+| Ctrl+Fel, Ctrl+Le | mozgatás a sorban |
+| Enter | mappa megnyitása |
+| Shift+F10 | a torrent műveletei |
+| Del, Shift+Del | eltávolítás a listából, adatokkal együtt |
+
+Nyitott párbeszéd alatt a fenti gyorsbillentyűk nem hatnak a főnézetre (`use_shortcuts`).
+
+## 12. Általános elvárások
+
+- Minden művelet egér nélkül is elérhető. Párbeszéd bezárása után a fókusz visszakerül oda, ahonnan nyílt, vagy a listára.
+- Képernyőolvasóval is érthető: a vezérlőknek van nevük, a változó állapot bejelentődik.
+- Világos és sötét témában is olvasható, a hiba és a kijelölés mindkettőben felismerhető.
+- A hosszú nevek és útvonalak teljes szövege is elérhető.
+- Kis ablakban is használható.
+- Folyamatban lévő műveletnél látszik, hogy dolgozik, és nem indítható el kétszer.
+- A számok, dátumok és mértékegységek magyar formában jelennek meg (`format`).
+
+## 13. Tálca és ablak
+
+Ezeket a háttér kezeli, a felületnek csak a program ikonját kell hozzá adnia.
+
+- Tálcamenü: megnyitás, összes leállítása, összes indítása, kilépés.
+- Bezáráskor a beállítástól függően a tálcára kerül vagy kilép. A Windowszal induló program ablak nélkül indul.
+- Az ikon most semleges helykitöltő a `src-tauri/icons` mappában.
