@@ -34,7 +34,7 @@ fn one_file_can_be_chosen_from_a_magnet_link() {
     assert!(!content.path(&leecher.downloads(), 2).exists());
 
     leecher.engine.set_file_priorities(id.clone(), vec![2], FilePriority::Normal).unwrap();
-    assert_eq!(leecher.wait_for_state(&id, TorrentState::Downloading).wanted_bytes, 131_072);
+    wait_for("az új fájl kérése", || (leecher.summary(&id).wanted_bytes == 131_072).then_some(()));
     let leecher = leecher.restart();
     wait_for("a később kért fájl", || (leecher.summary(&id).completed_bytes == 131_072).then_some(()));
     assert!(!content.path(&leecher.downloads(), 0).exists());
