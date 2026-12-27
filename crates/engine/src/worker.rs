@@ -13,7 +13,7 @@ use model::{
 use crate::bridge::{self, Activity, AddOptions, Counters, Event, EventKind, Mode, Session, Statistics, Status, Waker};
 use crate::convert::{self, path_text};
 use crate::error::{EngineError, Result};
-use crate::presence::{Presence, SeenFiles, absent_files, damaged_files, lost_pieces, mark_owned, observe_download};
+use crate::presence::{Damage, Presence, SeenFiles, absent_files, damaged_files, lost_pieces, mark_owned, observe_download};
 use crate::queue;
 use crate::recovery::{MissingPieces, RecoverySchedule};
 use crate::removal::{DataFiles, path_key};
@@ -69,7 +69,7 @@ struct Torrent {
     restoring: bool,
     data: DataTrust,
     seen_files: SeenFiles,
-    unconfirmed_files: BTreeSet<u32>,
+    unconfirmed_files: Damage,
     moving: bool,
     move_error: Option<String>,
     stored_position: Option<i64>,
@@ -625,13 +625,13 @@ impl Worker {
             return observe_download(&files, save_path, &mut torrent.seen_files);
         }
         torrent.seen_files.clear();
-        Presence::from_damaged(damaged_files(&files, save_path))
+        damaged_files(&files, save_path).into()
     }
 
     fn confirm_missing_files(&mut self, id: &TorrentId) {
         let Some(torrent) = self.torrents.get_mut(id) else { return };
         let unconfirmed = std::mem::take(&mut torrent.unconfirmed_files);
-        if !unconfirmed.is_disjoint(&self.damaged_files(id)) {
+        if unconfirmed.persists_in(&self.damaged_files(id)) {
             self.stop_for_damaged_files(id);
         }
     }
@@ -679,13 +679,13 @@ impl Worker {
         }
     }
 
-    fn damaged_files(&self, id: &TorrentId) -> BTreeSet<u32> {
-        let Some(torrent) = self.torrents.get(id) else { return BTreeSet::new() };
+    fn damaged_files(&self, id: &TorrentId) -> Damage {
+        let Some(torrent) = self.torrents.get(id) else { return Damage::default() };
         if torrent.data.file_problem().is_some() {
-            return self.absent_files(id);
+            return Damage { absent: self.absent_files(id), ..Damage::default() };
         }
         if !torrent.has_settled_files() {
-            return BTreeSet::new();
+            return Damage::default();
         }
         damaged_files(&self.session.files(id).unwrap_or_default(), Path::new(&torrent.status.save_path))
     }
@@ -850,7 +850,7 @@ impl Worker {
     fn track(&mut self, id: TorrentId, preferences: Preferences, restoring: bool) -> Result<()> {
         let status = self.session.status(&id)?;
         let summary = summarize(&Observation { preferences: &preferences, status: &status, file_problem: None, moving: false, move_error: None, queue_position: None });
-        self.torrents.insert(id.clone(), Torrent { preferences, status, summary, facts: None, restoring, data: DataTrust::Reliable, seen_files: SeenFiles::new(), unconfirmed_files: BTreeSet::new(), moving: false, move_error: None, stored_position: None, recovery: RecoverySchedule::default() });
+        self.torrents.insert(id.clone(), Torrent { preferences, status, summary, facts: None, restoring, data: DataTrust::Reliable, seen_files: SeenFiles::new(), unconfirmed_files: Damage::default(), moving: false, move_error: None, stored_position: None, recovery: RecoverySchedule::default() });
         self.changed.insert(id);
         Ok(())
     }

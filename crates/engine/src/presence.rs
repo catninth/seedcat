@@ -10,43 +10,57 @@ const METADATA_ONLY: u32 = 0;
 
 pub type SeenFiles = BTreeMap<u32, u64>;
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Damage {
+    pub absent: BTreeSet<u32>,
+    pub short: BTreeSet<u32>,
+}
+
+impl Damage {
+    pub fn is_empty(&self) -> bool {
+        self.absent.is_empty() && self.short.is_empty()
+    }
+
+    pub fn persists_in(&self, later: &Self) -> bool {
+        !self.absent.is_disjoint(&later.absent) || !self.short.is_disjoint(&later.short)
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Presence {
     Intact,
-    Unconfirmed(BTreeSet<u32>),
+    Unconfirmed(Damage),
     Lost,
 }
 
-impl Presence {
-    pub fn from_damaged(files: BTreeSet<u32>) -> Self {
-        if files.is_empty() { Self::Intact } else { Self::Unconfirmed(files) }
+impl From<Damage> for Presence {
+    fn from(damage: Damage) -> Self {
+        if damage.is_empty() { Self::Intact } else { Self::Unconfirmed(damage) }
     }
 }
 
 pub fn observe_download(files: &[FileEntry], save_path: &Path, seen: &mut SeenFiles) -> Presence {
-    let mut unconfirmed = BTreeSet::new();
+    let mut absent = BTreeSet::new();
     for file in files.iter().filter(|file| is_wanted(file)) {
         let current = OpenOptions::new().access_mode(METADATA_ONLY).open(save_path.join(&file.path)).ok().map(|opened| bridge::file_index(opened.as_raw_handle() as usize));
         match (current, seen.get(&file.index)) {
             (Some(current), Some(known)) if current != *known => return Presence::Lost,
             (Some(current), None) => drop(seen.insert(file.index, current)),
             (None, Some(_)) => return Presence::Lost,
-            (None, None) if file.completed_bytes > 0 => drop(unconfirmed.insert(file.index)),
+            (None, None) if file.completed_bytes > 0 => drop(absent.insert(file.index)),
             _ => {}
         }
     }
-    Presence::from_damaged(unconfirmed)
+    Damage { absent, ..Damage::default() }.into()
 }
 
 pub fn absent_files(files: &[FileEntry], save_path: &Path) -> BTreeSet<u32> {
     files.iter().filter(|file| is_wanted(file) && file.completed_bytes > 0 && !save_path.join(&file.path).exists()).map(|file| file.index).collect()
 }
 
-pub fn damaged_files(files: &[FileEntry], save_path: &Path) -> BTreeSet<u32> {
+pub fn damaged_files(files: &[FileEntry], save_path: &Path) -> Damage {
     let is_short = |file: &&FileEntry| file.completed_bytes == file.size_bytes && save_path.join(&file.path).metadata().is_ok_and(|found| found.len() < file.size_bytes as u64);
-    let mut damaged = absent_files(files, save_path);
-    damaged.extend(files.iter().filter(|file| is_wanted(file)).filter(is_short).map(|file| file.index));
-    damaged
+    Damage { absent: absent_files(files, save_path), short: files.iter().filter(|file| is_wanted(file)).filter(is_short).map(|file| file.index).collect() }
 }
 
 pub fn mark_owned(files: &mut [FileEntry], piece_bytes: u64, owned: &[bool]) {
@@ -88,7 +102,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("0.bin");
         let mut seen = SeenFiles::new();
-        assert_eq!(observe_download(&[file(0, 0, 4)], folder.path(), &mut seen), Presence::Unconfirmed(BTreeSet::from([0])));
+        assert_eq!(observe_download(&[file(0, 0, 4)], folder.path(), &mut seen), Presence::Unconfirmed(Damage { absent: BTreeSet::from([0]), ..Damage::default() }));
         fs::write(&path, b"a").unwrap();
         assert_eq!(observe_download(&[file(0, 0, 4)], folder.path(), &mut seen), Presence::Intact);
         fs::write(&path, b"ab").unwrap();
@@ -99,6 +113,17 @@ mod tests {
         fs::write(&path, b"ab").unwrap();
         assert_eq!(observe_download(&[file(0, 0, 4)], folder.path(), &mut seen), Presence::Lost);
         drop(original);
+    }
+
+    #[test]
+    fn a_file_that_appeared_but_is_still_being_written_is_not_damaged() {
+        let folder = tempfile::tempdir().unwrap();
+        let files = [FileEntry { completed_bytes: 25, ..file(0, 0, 4) }];
+        let before = damaged_files(&files, folder.path());
+        assert!(before.persists_in(&damaged_files(&files, folder.path())));
+        fs::write(folder.path().join("0.bin"), b"a").unwrap();
+        let started = damaged_files(&files, folder.path());
+        assert!(!started.is_empty() && !before.persists_in(&started) && started.persists_in(&started));
     }
 
     #[test]
