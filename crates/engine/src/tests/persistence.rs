@@ -147,7 +147,7 @@ fn slow_download(tracker: &Tracker, content: &Content) -> (Client, Client, model
 #[test]
 fn a_file_deleted_during_the_download_is_reported_and_not_started_over() {
     let tracker = Tracker::new();
-    let content = Content::single("minta.bin", 6_000_000).tracked_by(&tracker);
+    let content = Content::single("minta.bin", 3_000_000).tracked_by(&tracker);
     let (_seeder, client, id) = slow_download(&tracker, &content);
     wait_for("részleges letöltés", || (client.summary(&id).completed_bytes > 800_000).then_some(()));
     assert_eq!(client.summary(&id).state, TorrentState::Downloading);
@@ -214,7 +214,7 @@ fn a_skipped_file_enabled_after_seeding_is_downloaded_from_the_known_seed() {
 #[test]
 fn rechecking_right_after_a_deletion_does_not_start_the_download_over() {
     let tracker = Tracker::new();
-    let content = Content::single("minta.bin", 6_000_000).tracked_by(&tracker);
+    let content = Content::single("minta.bin", 3_000_000).tracked_by(&tracker);
     let (_seeder, client, id) = slow_download(&tracker, &content);
     wait_for("részleges letöltés", || (client.summary(&id).completed_bytes > 800_000).then_some(()));
     fs::remove_file(content.path(&client.downloads(), 0)).unwrap();
