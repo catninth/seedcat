@@ -1,6 +1,6 @@
 # SeedCat
 
-Asztali torrentkliens Windowsra. A felület React, a háttér Rust (Tauri 2), a motor libtorrent.
+Asztali torrentkliens Windowsra, Rustban. A felületet közvetlenül a Windows rajzolja (Direct2D), a motor libtorrent.
 
 ## Telepítés
 
@@ -14,17 +14,21 @@ A telepített program indulás után, majd hatóránként megnézi, van-e új ki
 
 ## Fejlesztés
 
-Kell hozzá: Node 24, Rust 1.94 vagy újabb, Visual Studio az „Asztali fejlesztés C++ nyelven” csomaggal és a vcpkg összetevővel.
+Kell hozzá: Rust 1.95 vagy újabb, Visual Studio az „Asztali fejlesztés C++ nyelven” csomaggal és a vcpkg összetevővel. A telepítőhöz [Inno Setup 6](https://jrsoftware.org/isdl.php).
 
 | Parancs | Mit csinál |
 |---|---|
-| `npm install` | függőségek telepítése |
-| `npm run dev` | a felület böngészőben, próbaadattal |
-| `npm run tauri dev` | teljes program |
-| `npm run check` | minden ellenőrzés |
-| `npm run tauri build` | telepítő, a `src-tauri/target/release/bundle/nsis` mappába |
+| `cargo run` | a program, a `dev-data` mappával |
+| `cargo clippy --workspace --all-targets -- -D warnings` | kódellenőrzés |
+| `cargo test --workspace` | minden teszt |
+| `cargo build --release` | kiadási program: `target/release/seedcat.exe` |
+| `ISCC.exe installer\seedcat.iss` | telepítő a kiadási programból, a `target/installer` mappába |
 
-A böngészős próba a cím paramétereivel állítható, például `?ready&torrents=500&missing=3&update=0.2.0`. Lehetőségek: `ready` (varázsló nélkül), `torrents`, `files`, `open`, `unreadable`, `missing` (darabszám), `failsave`, `update` (felajánlott verzió).
+A képernyők képként is menthetők, próbaadattal:
+
+```powershell
+$env:SEEDCAT_SCREENS = "target\screens"; cargo test --bin seedcat screens
+```
 
 ### Adatmappa és kapcsolók
 
@@ -47,12 +51,14 @@ A `cargo` parancsokat a tárolón belülről kell indítani, mert a statikus fut
 A motor tesztjei:
 
 ```powershell
-cargo test --manifest-path src-tauri/Cargo.toml -p engine
+cargo test -p engine
 ```
 
 ### Kiadás
 
-1. A `package.json` és a `src-tauri/Cargo.toml` verzióját együtt kell emelni.
-2. A GitHubon a `release` munkafolyamatot kell elindítani, bekapcsolt `publish` mellett. Ez lefuttatja a teszteket, elkészíti és aláírja a telepítőt, majd a `latest.json` fájllal együtt közzéteszi.
+1. A `Cargo.toml` `version` mezőjét kell emelni.
+2. A GitHubon a `release` munkafolyamatot kell elindítani, bekapcsolt `publish` mellett. Ez lefuttatja a teszteket, elkészíti, kipróbálja és aláírja a telepítőt, majd a `latest.json` fájllal együtt közzéteszi. Kikapcsolt `publish` mellett a telepítő csak a futás mellékleteként érhető el.
 
-A frissítések aláírásához kulcspár kell. A nyilvános része a `src-tauri/tauri.conf.json` `plugins.updater.pubkey` mezőjébe, a titkos része a tároló `TAURI_SIGNING_PRIVATE_KEY` és `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` titkába kerül. Üres `pubkey` mellett a program nem keres frissítést, és a kiadás leáll.
+Feltöltéskor a `build` munkafolyamat csak a kódellenőrzést és a teszteket futtatja.
+
+A frissítések aláírásához kulcspár kell. A nyilvános része a `src/updating.rs` `PUBLIC_KEY` értéke, a titkos része a tároló `TAURI_SIGNING_PRIVATE_KEY` és `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` titkában van.

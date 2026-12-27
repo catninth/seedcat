@@ -1,0 +1,11 @@
+[package]
+name = "logic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+model.workspace = true
+serde.workspace = true
+time = { version = "0.3", features = ["local-offset", "macros"] }
+windows = { workspace = true, features = ["Win32_Globalization"] }

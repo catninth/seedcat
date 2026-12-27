@@ -4,7 +4,7 @@
 
 - Formátum: `type: short description`. Egyetlen sor, törzs és aláírás (`Co-Authored-By`) nélkül.
 - A leírás angol, felszólító módú, kisbetűs, pont nélkül, legfeljebb 72 karakter. Azt írja le, mi változott.
-- Egy commit egy összetartozó változás. Commit előtt fusson le az `npm run check`.
+- Egy commit egy összetartozó változás. Commit előtt fusson le a `cargo clippy --workspace --all-targets -- -D warnings` és a `cargo test --workspace`.
 - Távoli tárolóba csak külön kérésre kerülhet a repó.
 
 | Típus | Mikor |
@@ -19,23 +19,22 @@
 
 ## Kód
 
-- Sehol ne legyen komment: se `//`, `/* */`, `#`, `<!-- -->`, se docstring vagy kikapcsolt kódrészlet. A C++ hídra, a Rustra és a beállítófájlokra is érvényes. Kivétel: generált shadcn-, Tauri- és zárolófájlok.
+- Sehol ne legyen komment: se `//`, `/* */`, `#`, `<!-- -->`, se docstring vagy kikapcsolt kódrészlet. A C++ hídra, a Rustra és a beállítófájlokra is érvényes. Kivétel: a generált zárolófájl.
 - Ami magyarázatra szorul, azt beszédes név fejezze ki. A használat leírása a `README.md`-be kerül, a döntések és az okok a `KNOWLEDGE.md`-be.
-- A felület a motort csak a `src/lib/api.ts`-en keresztül éri el.
-- A `src-tauri/crates/model` típusai és a `src/lib/types.ts` ugyanazt a szerződést írják le. Együtt változnak.
+- A felület a motort csak a `src/program.rs`-en keresztül éri el. Lassú művelet a felület szálán nem futhat, az `App::run` viszi háttérbe.
 
 ## Felület
 
 - A felület követelményei a [`docs/design_requirements.md`](docs/design_requirements.md)-ben vannak; ha egy működés változik, az is változik.
-- A kinézet a `src/styles.css`-ben, a közös elemek a `src/components`-ben, a képernyők a `src/features`-ben vannak. Szín csak a stíluslap változóiból jöhet, így minden téma és színtéma egyszerre változik.
-- A `src/logic` nem tartalmazhat színt, ikont, stílusosztályt vagy elrendezést.
+- A közös elemek a `src/components`-ben, a képernyők a `src/features`-ben vannak. Szín csak a `crates/ui` `theme` moduljának `Tint` értékeiből jöhet, így minden téma és színtéma egyszerre változik.
+- A `crates/logic` nem tartalmazhat színt, ikont vagy elrendezést. A `crates/ui` nem ismeri a torrenteket.
 
 ## Újrahasznosítás
 
 Új működés, funkcionális hibajavítás vagy refaktor előtt a [`reusable-content`](.claude/skills/reusable-content/SKILL.md) skill szerint kell dönteni.
 
 - Előbb meg kell keresni a képesség meglévő gazdáját. Ha van, azt kell használni vagy ott bővíteni.
-- Az első felhasználásnál a kód a kérő funkció saját mappájában marad. Közös helyre a második, már létező hívónál kerül: nézettől független működés a `src/logic`-ba, kirajzolt elem a `src/components`-be.
+- Az első felhasználásnál a kód a kérő funkció saját mappájában marad. Közös helyre a második, már létező hívónál kerül: nézettől független működés a `crates/logic`-ba, kirajzolt elem a `src/components`-be.
 - „Később más is használhatja” nem indok. Nincs előre épített bővítési pont és általános `utils` gyűjtő.
 - Ha egy megoldás kivált egy másikat, a régi ugyanabban a változásban törlődik.
 
@@ -52,12 +51,12 @@ Context bleeding: a beszélgetésből, a kérésből vagy a megvalósításból 
   - másik nézet vagy funkció ajánlása,
   - nyitott kérdés vagy kutatási jegyzet,
   - a fejlesztő vagy az AI első személyben („beállítottam”, „nem mentettem”).
-- A mezők súgójára, a hibaüzenetekre, a felugró üzenetekre, az `aria-label` és `sr-only` szövegekre is érvényes.
+- A mezők súgójára, a hibaüzenetekre, a felugró üzenetekre, a képernyőolvasónak szánt nevekre és leírásokra is érvényes.
 - Felületi munka végén a diff minden új szövegét külön, csak ezzel a próbával is át kell olvasni.
 
 ## Fájlnevek
 
-- A fájlok és mappák neve angol, kisbetűs; több szónál aláhúzás. Kivétel: `README.md`, `AGENTS.md`, `CLAUDE.md`, `KNOWLEDGE.md`, és amit az eszközök kötnek meg: `src/components/ui`, `.claude/skills`, a Tauri, a Cargo, az npm és a vcpkg fájljai.
+- A fájlok és mappák neve angol, kisbetűs; több szónál aláhúzás. Kivétel: `README.md`, `AGENTS.md`, `CLAUDE.md`, `KNOWLEDGE.md`, és amit az eszközök kötnek meg: `.claude/skills`, a Cargo, a GitHub Actions és a vcpkg fájljai.
 - A felület és a leírások magyarok, a kód azonosítói angolok.
 
 ## Személyes adat

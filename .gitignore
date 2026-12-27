@@ -1,7 +1,4 @@
-node_modules/
-dist/
 target/
-src-tauri/gen/
 vcpkg_installed/
 dev-data/
 *.resume

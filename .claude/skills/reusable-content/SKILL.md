@@ -26,10 +26,10 @@ része, de ebből nem következik repórefaktor vagy új infrastruktúra.
 | `crates/model` | közös adattípusok | semmitől nem függ |
 | `crates/engine` | libtorrent-munkamenet, sor, tárolás | csak a `model`-től függ |
 | `crates/transfer` | bencode, import, export | csak a `model`-től függ |
-| `src-tauri/src` | parancsok, tálca, Windows-integráció | az előzőeket köti össze |
-| `src/lib` | a felület és a motor határa | nem függ nézettől |
-| `src/logic` | nézettől független működés és React-hookok | csak a `src/lib`-től függ, kinézetet nem tartalmaz |
-| felület | a kirajzolt nézetek | a működést a `src/logic`-ból veszi |
+| `crates/logic` | nézettől független működés: szűrés, rendezés, formázás, mezők | csak a `model`-től függ, kinézetet nem tartalmaz |
+| `crates/ui` | ablak, elrendezés, rajzolás, bevitel, akadálymentesség | a torrentekről nem tud |
+| `src/program.rs`, `src/shell.rs`, `src/registration.rs`, `src/updating.rs` | a motor, a Windows és a frissítő elérése | az előzőeket köti össze |
+| `src/components`, `src/features` | a kirajzolt nézetek | a működést a `crates/logic`-ból veszi |
 
 ## 2. Döntsd el, hol készül a megoldás
 

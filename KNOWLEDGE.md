@@ -3,7 +3,9 @@
 ## Döntések
 
 - **libtorrent 2.1.3**, vcpkg-ból, statikusan linkelve. A Rust-könyvtárakból (librqbit) hiányzik a fájlprioritás, a sor és a titkosítás.
-- **Egy Rust-szál** birtokolja a munkamenetet. A felület Tauri-parancsot küld, és másodpercenként csak a megváltozott torrenteket kapja meg.
+- **Natív felület Tauri és webnézet nélkül.** A kész ablakrendszerek helyett saját, kis `crates/ui` rajzol Direct2D-vel, mert így kevés a függőség, rövid a fordítás, és nincs külön böngészőfolyamat. Mérve ugyanazon a gépen, tiszta kiadási fordítással: 183 helyett 50 másodperc, 401 helyett 239 csomag, 204 helyett 71 MB memória.
+- **A felület leíró:** minden változás után a `view` az állapotból újraépíti a nézetet. Az azonosítóval rendelkező elemek fókusza, görgetése és szövegkurzora megmarad.
+- **Egy Rust-szál** birtokolja a munkamenetet. A felület üzenetet küld neki, és másodpercenként csak a megváltozott torrenteket kapja meg.
 - **`TorrentRecord`** a motor és az import/export közös adatcsomagja. Passkeyt tartalmazhat, ezért nincs `Debug` és `Serialize` megvalósítása.
 - **Importált torrent szüneteltetve érkezik**, hogy két kliens ne jelentse egyszerre ugyanazt a torrentet, és privát trackerrel csak a felhasználó döntése után legyen kapcsolat.
 - **uTorrent darabtérképe (`have`) nem dokumentált**, ezért nem használjuk. Kész torrentnél fájlméret és mintadarabok, részlegesnél teljes ellenőrzés dönt.
@@ -35,17 +37,20 @@
 - **`Finished`** azt jelenti, hogy a seedcél teljesült.
 - **Csak v2-es torrent** nem kerülhet a saját mentésbe. Az export ezek nevét az `ExportResult.skipped` listában adja vissza.
 - **`Settings` mezőinek változásakor** a mentés verzióját is emelni kell, különben a régi mentés hibásnak számít.
-- **Megnyitási kérés** (`open-request`) addig vár, amíg a felület a `preview_torrent` hívással meg nem nyitja. Az oldal betöltése utáni első `list_torrents` jelzi, hogy a felület kész: ekkor indulnak el a várakozó kérések. Ezért a főnézetnek az `open-request` eseményre a `list_torrents` hívása előtt kell feliratkoznia.
+- **Megnyitási kérés:** a második indítás az első ablakának adja át a kapcsolóit és a fájljait. Ami a betöltés vége előtt érkezik, sorban vár.
 - **Lomtár:** a `trash` 5.4 csak áthelyezni tud, véglegesen törölni nem. Ha az adat nem fér a Lomtárba, vagy a meghajtón nincs Lomtár, hibát ad, és az adat a helyén marad.
 - **Társítás és automatikus indítás** a `HKCU` alá kerül. A felülírt értékek a `Software\SeedCat\Replaced` kulcsban várják a visszaállítást. Amit közben más program írt át, ahhoz a visszavonás nem nyúl.
 - **Mentésből átvett beállításnál** az indítás, a társítás és a kezdőbeállítás állapota a gépé marad. A mappák csak akkor változnak, ha a gépen léteznek.
-- **Leállás:** kilépéskor legfeljebb 20, a Windows leállításakor 4 másodperc. A telepítő a Windows Restart Manageren át zárja be a futó programot, ez ugyanazon az úton megy.
+- **Leállás:** kilépéskor legfeljebb 20, a Windows leállításakor 4 másodperc. A telepítő nem zárja be a futó programot, hanem megvárja vagy kéri a bezárását.
 - **Külön adatmappa külön példány:** az azonosító az adatmappából is készül, így a próbaindítás nem a telepített programnak adja át a kérését.
 - **Importnál** a teljes ellenőrzést igénylő torrentek kerülnek a végére, különben merevlemezen a két olvasás egymást lassítja.
 - **Frissítő:** a közös `catninth-updater` végzi a keresést, a letöltést és az aláírás ellenőrzését, rögzített commitról. A `latest.json` hiánya (még nincs kiadás) nem hiba. Fejlesztői és `--data-dir` példány nem frissít, mert a telepített programot cserélné le.
-- **Frissítés telepítése előtt** ugyanaz a leállás fut, mint kilépéskor, és a kilépéssel közös zár (`Closing`) miatt a kettő nem futhat egyszerre. A telepítő csak a motor mentése után indul.
+- **Frissítés telepítése előtt** ugyanaz a leállás fut, mint kilépéskor, és a kilépéssel közös zár (`Closing`) miatt a kettő nem futhat egyszerre. A telepítő már a leállás előtt elindul, de a program kilépéséig vár.
 - **A frissítő hibaüzenetei** saját szövegek, a könyvtár angol és címeket tartalmazó hibái nem jutnak a felületre.
-- **`createUpdaterArtifacts`** csak a kiadó munkafolyamatban van bekapcsolva, különben a helyi `tauri build` aláírókulcs nélkül elbukna.
+- **Kiadási fordítás teljes programra kiterjedő optimalizálás (`lto`) nélkül:** azzal 93 helyett 50 másodperc a tiszta és 51 helyett 6 a módosítás utáni fordítás, a program pedig csak 1 MB-tal nagyobb.
+- **Két munkafolyamat:** feltöltéskor csak az ellenőrzés fut, a telepítő a kiadásnál készül. Az ellenőrzés 5 naponta magától is lefut, mert a GitHub a 7 napig nem használt gyorsítótárat törli, és a libtorrent újrafordítása 11 perc.
+- **Az aláírást a Tauri parancssori eszköze végzi**, mert a közös frissítő az ő kulcs- és aláírásformátumát olvassa. A programba nem kerül belőle semmi.
+- **A telepítő megvárja a kilépést:** frissítéskor legfeljebb 60 másodpercig figyeli a futó program zárját, mert a motor leállása 20 másodperc is lehet.
 - **Az ikon** három rajzból áll, mert kis méretben a részletek összefolynak: 16–20, 24–40 és 48 képponttól.
 
 ## Kipróbálva

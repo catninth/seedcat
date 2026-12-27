@@ -23,6 +23,9 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  check:
+    uses: ./.github/workflows/build.yml
+
   build:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -37,67 +40,31 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PUBLISH: ${{ inputs.publish }}
         run: |
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $crate = [regex]::Match((Get-Content src-tauri/Cargo.toml -Raw), '(?m)^version = "(.+)"').Groups[1].Value
-          if ($version -ne $crate) { throw "package.json is $version but Cargo.toml is $crate" }
-          $key = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).plugins.updater.pubkey
-          if (-not $key) { throw 'plugins.updater.pubkey is empty' }
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.+)"').Groups[1].Value
+          if (-not $version) { throw 'Cargo.toml has no version' }
           if ($env:PUBLISH -eq 'true') {
             $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             if ($tags -contains "v$version") { throw "Release v$version already exists" }
           }
           "version=$version" >> $env:GITHUB_OUTPUT
-      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
-        with:
-          toolchain: '1.97.1'
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
-        with:
-          workspaces: src-tauri -> target
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
-        id: libtorrent
-        with:
-          path: |
-            vcpkg_installed/x64-windows-static-release/include
-            vcpkg_installed/x64-windows-static-release/lib
-            vcpkg_installed/x64-windows-static-release/share/LibtorrentRasterbar
-            vcpkg_installed/x64-windows-static-release/seedcat_manifest.json
-          key: libtorrent-${{ hashFiles('vcpkg.json') }}
-      - name: Fetch the pinned vcpkg ports
-        if: steps.libtorrent.outputs.cache-hit != 'true'
+      - uses: ./.github/actions/prepare
+      - run: cargo build --release --locked
+      - name: Build installer
         shell: pwsh
         run: |
-          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
-          git -C $env:VCPKG_INSTALLATION_ROOT fetch --depth 1 --no-tags https://github.com/microsoft/vcpkg $baseline
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git -C $env:VCPKG_INSTALLATION_ROOT checkout --force $baseline
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer\seedcat.iss
           exit $LASTEXITCODE
-      - name: Build libtorrent
-        if: steps.libtorrent.outputs.cache-hit != 'true'
-        run: cargo build -vv --manifest-path src-tauri/Cargo.toml -p engine
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-        if: steps.libtorrent.outputs.cache-hit != 'true'
-        with:
-          path: |
-            vcpkg_installed/x64-windows-static-release/include
-            vcpkg_installed/x64-windows-static-release/lib
-            vcpkg_installed/x64-windows-static-release/share/LibtorrentRasterbar
-            vcpkg_installed/x64-windows-static-release/seedcat_manifest.json
-          key: libtorrent-${{ hashFiles('vcpkg.json') }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '24.16.0'
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - name: Build signed installer
+      - name: Try the installer
+        shell: pwsh
+        run: tools/test_installer.ps1
+      - name: Sign installer
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          '{ "bundle": { "createUpdaterArtifacts": true } }' | Out-File updater.conf.json -Encoding utf8NoBOM
-          npx tauri build --config updater.conf.json
+          npx --yes @tauri-apps/cli@2.13.1 signer sign (Get-Item target/installer/*-setup.exe).FullName | Out-Null
           exit $LASTEXITCODE
       - name: Write updater manifest
         shell: pwsh
@@ -105,7 +72,7 @@ jobs:
           VERSION: ${{ steps.plan.outputs.version }}
           NOTES: ${{ inputs.release_notes }}
         run: |
-          $installers = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis/*-setup.exe')
+          $installers = @(Get-ChildItem 'target/installer/*-setup.exe')
           if ($installers.Count -ne 1) { throw "Expected one installer, found $($installers.Count)" }
           $signature = "$($installers[0].FullName).sig"
           if (-not (Test-Path $signature)) { throw 'Missing updater signature' }
@@ -131,7 +98,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [check, build]
     if: inputs.publish
     runs-on: ubuntu-latest
     permissions:
