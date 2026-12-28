@@ -72,3 +72,4 @@ Context bleeding: a beszélgetésből, a kérésből vagy a megvalósításból 
 - Importált torrent mindig szüneteltetve érkezik.
 - Letöltött adat törlése csak Lomtárba, külön megerősítéssel.
 - Fejlesztéskor a program a `dev-data/` mappát használja (`--data-dir`), nem a `%APPDATA%\SeedCat` mappát.
+- A hálózatot nyitó próba mindig a `target/debug/seedcat.exe` vagy a `target/release/seedcat.exe` helyéről fusson. A Windows tűzfala elérési út szerint engedélyez, ezért más mappába másolt vagy fordított példány új kérdést és új szabályt hoz létre. Teszt csak a `127.0.0.1` címen indíthat motort.
