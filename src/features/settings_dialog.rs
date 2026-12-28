@@ -1,8 +1,8 @@
 use logic::settings_fields::Section;
 use model::Settings;
-use ui::{Align, Context, Frame, Role, Tint, column, icon, row, text};
+use ui::{Align, Context, Cursor, Frame, Role, Tint, column, icon, row, spacer, text};
 
-use crate::app::{App, Dialog, Submission};
+use crate::app::{App, Dialog, Request, Submission};
 use crate::components::controls::{Look, labelled_icon, nav_item, text_button};
 use crate::components::dialog::{Shape, dialog, dialog_footer, dialog_header};
 use crate::components::{View, icons};
@@ -30,6 +30,17 @@ impl App {
             Some(Dialog::Settings(dialog)) => Some(dialog),
             _ => None,
         }
+    }
+
+    fn leave_settings_for(&mut self, open: fn(&mut Self)) {
+        let saved = self.settings.clone();
+        let Some(dialog) = self.settings_dialog() else { return };
+        if saved.as_ref() != Some(&dialog.form.settings) || !dialog.form.problems().is_empty() {
+            dialog.submission.error = Some("Előbb mentsd vagy vesd el a módosításokat.".to_owned());
+            return;
+        }
+        self.close_dialog();
+        open(self);
     }
 
     fn submit_settings(&mut self) {
@@ -92,6 +103,20 @@ pub fn view(app: &App, frame: &Frame, shown: &SettingsDialog) -> View {
             app.settings_dialog().into_iter().for_each(|dialog| dialog.section = section);
         })
     });
+    let tool = |picture: &'static str, label: &'static str, open: fn(&mut App)| {
+        let title = is_wide(frame).then(|| text(label).grow());
+        let item = nav_item(false, std::iter::once(icon(picture, 18.0)).chain(title)).height(40.0).label(label).cursor(Cursor::Hand);
+        item.disabled(shown.submission.busy).on_click(move |app, _| app.leave_settings_for(open))
+    };
+    let tools = [
+        tool(icons::IMPORT, "Importálás", |app| app.ask(Request::Import)),
+        tool(icons::EXPORT, "Összes exportálása", |app| app.ask(Request::Export(None))),
+        tool(icons::WIZARD, "Beállítási varázsló", |app| {
+            if let Some(settings) = app.settings.clone() {
+                app.open_wizard(&settings);
+            }
+        }),
+    ];
     let update = (shown.section == Section::Appearance).then(|| update_row(app)).flatten();
     let fields = column().grow().scroll().id("settings").padding(22.0, 28.0).gap(20.0).child(section_fields(app, &shown.form, shown.section)).children(update);
     let error = if shown.tried && !problems.is_empty() { Some("Javítsd a jelölt mezőt, utána menthetsz.") } else { shown.submission.error.as_deref() };
@@ -99,7 +124,7 @@ pub fn view(app: &App, frame: &Frame, shown: &SettingsDialog) -> View {
         [text_button(Look::Plain, "Elvetés").on_click(close), text_button(Look::Primary, "Mentés").disabled(shown.submission.busy).on_click(|app, _| app.submit_settings())];
     let content = [
         dialog_header("Beállítások", close),
-        side_layout(frame, side(frame, "Szakaszok", 236.0).children(sections), fields).line_top(),
+        side_layout(frame, side(frame, "Szakaszok", 236.0).children(sections).children(is_wide(frame).then(spacer)).children(tools), fields).line_top(),
         dialog_footer(error, None, buttons),
     ];
     dialog(Shape { label: "Beállítások", width: 900.0, height: Some(640.0) }, "settings", Some(close), content)

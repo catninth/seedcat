@@ -133,7 +133,7 @@ Hibánál a kitöltött adatok megmaradnak.
 
 ## 6. Importálás
 
-A főnézetből és a varázslóból is elérhető.
+A beállításokból, az üres listából és a varázslóból is elérhető.
 
 1. **Forrás:** uTorrent (az adatmappa elhagyható, ekkor a szokásos helyen keres) vagy saját biztonsági mentés.
 2. **Előnézet:**
@@ -172,6 +172,7 @@ A szakaszok és mezőik a `settings_fields`-ben vannak, a varázsló ugyanezeket
 - Az üres korlát jelentése: nincs korlát. A sebességkorlát MB/s-ban adható meg. Több torrent eltérő korlátja csak akkor változik, ha a mezőt átírták.
 - Látszik a program verziója, és kézzel is kereshető frissítés. A keresés és a telepítés hibája itt jelenik meg.
 - Mentési hibánál az üzenet látszik, a beírt értékek megmaradnak.
+- Innen indítható az importálás, az összes torrent exportálása és a beállítási varázsló. Mentetlen módosításnál egyik sem nyílik meg, és a módosítás megmarad.
 
 ## 9. Beállítási varázsló
 
@@ -180,11 +181,11 @@ A szakaszok és mezőik a `settings_fields`-ben vannak, a varázsló ugyanezeket
 - Minden lépés kihagyható, ekkor az eredeti érték marad.
 - Hibátlan import után magától az összegzésre lép.
 - Az összegzés minden beállítást felsorol (`summary_rows`), és mindegyik szakaszhoz vissza lehet menni. A színtéma nevét a felület teszi hozzá.
-- Később a főnézetből is megnyitható, ekkor megszakítható.
+- Később a beállításokból is megnyitható, ekkor megszakítható.
 
 ## 10. További belépési pontok a főnézetből
 
-Hozzáadás, importálás, összes exportálása, téma váltása, beállítások, beállítási varázsló.
+Hozzáadás, téma váltása, beállítások.
 
 ## 11. Billentyűk
 

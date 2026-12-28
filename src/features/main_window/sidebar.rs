@@ -57,17 +57,7 @@ pub fn view(app: &App, frame: &Frame, settings: &Settings) -> View {
         .children(counts.labels.iter().map(|(name, amount)| label(name.clone(), *amount, LabelFilter::Label(name.clone())).key(("label", name))))
         .child(label("Címke nélkül".to_owned(), counts.unlabelled, LabelFilter::None).key("none"));
 
-    let tool = |picture: &'static str, label: &'static str, open: fn(&mut App)| nav_item(false, [icon(picture, 17.0), text(label)]).cursor(Cursor::Hand).on_click(move |app, _| open(app));
-    let tools = [
-        tool(icons::IMPORT, "Importálás", |app| app.ask(Request::Import)),
-        tool(icons::EXPORT, "Összes exportálása", |app| app.ask(Request::Export(None))),
-        tool(icons::WIZARD, "Beállítási varázsló", |app| {
-            if let Some(settings) = app.settings.clone() {
-                app.open_wizard(&settings);
-            }
-        }),
-        tool(icons::SETTINGS, "Beállítások", |app| app.ask(Request::Settings)),
-    ];
+    let settings_item = nav_item(false, [icon(icons::SETTINGS, 17.0), text("Beállítások")]).cursor(Cursor::Hand).on_click(|app, _| app.ask(Request::Settings));
     let sidebar = column().rigid().scroll().width(212.0).gap(14.0).edges(12.0, 14.0, 12.0, 12.0).line_right().background(Tint::Background).role(Role::Navigation).label("Szűrők és eszközök");
     sidebar
         .child(brand)
@@ -76,7 +66,7 @@ pub fn view(app: &App, frame: &Frame, settings: &Settings) -> View {
         .child(labels)
         .child(spacer())
         .child(traffic(app, settings))
-        .child(column().gap(1.0).children(tools))
+        .child(settings_item)
 }
 
 fn traffic(app: &App, settings: &Settings) -> View {

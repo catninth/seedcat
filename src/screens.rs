@@ -360,6 +360,7 @@ fn a_file_opened_while_the_source_is_asked_uses_the_same_dialog() {
 #[test]
 fn import_and_export_open() {
     let mut screen = Screen::standard();
+    screen.click("Beállítások");
     screen.click("Importálás");
     screen.picture("import_source");
     screen.change(|app| app.show_import(ImportSource::Utorrent { folder: None }, import_preview()));
@@ -369,6 +370,7 @@ fn import_and_export_open() {
     screen.click("Csere megadása");
     screen.picture("import_preview");
     screen.key(KeyCode::Escape, false);
+    screen.click("Beállítások");
     screen.click("Összes exportálása");
     screen.picture("export");
     screen.click(".torrent fájlok");
@@ -401,6 +403,19 @@ fn settings_are_previewed_and_discarded() {
 }
 
 #[test]
+fn unsaved_settings_are_kept_when_another_tool_is_chosen() {
+    let mut screen = Screen::standard();
+    screen.click("Beállítások");
+    screen.click("Sötét");
+    screen.click("Beállítási varázsló");
+    assert!(screen.shows("Előbb mentsd vagy vesd el a módosításokat."));
+    assert!(screen.app.wizard.is_none() && screen.app.theme(false).dark);
+    screen.click("Világos");
+    screen.click("Beállítási varázsló");
+    assert!(screen.app.wizard.is_some() && screen.app.dialog.is_none());
+}
+
+#[test]
 fn the_wizard_leads_to_the_summary() {
     let mut screen = Screen::new(Settings { setup_completed: false, ..settings() }, Vec::new(), Size { width: 1440.0, height: 900.0 });
     screen.picture("wizard");
@@ -421,10 +436,10 @@ fn the_wizard_leads_to_the_summary() {
 #[test]
 fn small_windows_hide_the_sidebar() {
     let mut screen = Screen::new(Settings { theme: model::Theme::Dark, ..settings() }, torrents(), Size { width: 760.0, height: 900.0 });
-    assert!(!screen.shows("Összes exportálása"));
+    assert!(!screen.shows("Minden címke"));
     screen.picture("small");
     screen.click("Szűrők és eszközök");
-    assert!(screen.shows("Összes exportálása"));
+    assert!(screen.shows("Minden címke"));
     screen.picture("small_sidebar");
     screen.click("Beállítások");
     assert!(matches!(screen.app.dialog, Some(Dialog::Settings(_))));
