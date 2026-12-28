@@ -1156,6 +1156,7 @@ impl Worker {
         let Some(torrent) = self.torrents.get_mut(id).filter(|torrent| torrent.has_settled_files()) else { return Ok(()) };
         torrent.recovery.record_attempt(Instant::now());
         if torrent.status.completed_bytes >= torrent.status.wanted_bytes {
+            torrent.recovery.rest(Instant::now());
             return Ok(());
         }
         let save_path = PathBuf::from(&torrent.status.save_path);

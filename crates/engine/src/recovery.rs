@@ -12,6 +12,7 @@ use crate::verify::{FileRange, HASH_BYTES, content_bytes, file_ranges};
 use crate::write_protection::remove_write_protection;
 
 const RETRY_DELAYS: [Duration; 3] = [Duration::from_secs(5), Duration::from_secs(30), Duration::from_secs(120)];
+const REST: Duration = Duration::from_secs(365 * 24 * 3600);
 
 #[derive(Default)]
 pub struct RecoverySchedule {
@@ -35,6 +36,10 @@ impl RecoverySchedule {
 
     pub fn hurry(&mut self, now: Instant) {
         self.next = self.next.map(|next| next.min(now));
+    }
+
+    pub fn rest(&mut self, now: Instant) {
+        self.next = self.next.map(|_| now + REST);
     }
 
     pub fn finish(&mut self) {
@@ -104,6 +109,17 @@ fn is_writable(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_resting_schedule_wakes_only_when_hurried() {
+        let now = Instant::now();
+        let mut schedule = RecoverySchedule::starting_at(now);
+        schedule.record_attempt(now);
+        schedule.rest(now);
+        assert!(!schedule.is_due(now + Duration::from_secs(3600)));
+        schedule.hurry(now);
+        assert!(schedule.is_due(now));
+    }
 
     #[test]
     fn attempts_run_out() {
