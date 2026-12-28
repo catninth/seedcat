@@ -148,7 +148,7 @@ pub struct Worker {
     previews: Vec<Preview>,
     moves: Vec<PendingMove>,
     removals: Vec<PendingRemoval>,
-    awaited_resume_data: BTreeSet<TorrentId>,
+    awaited_resume_data: BTreeMap<TorrentId, usize>,
     changed: BTreeSet<TorrentId>,
     removed: BTreeSet<TorrentId>,
     statistics: Statistics,
@@ -179,7 +179,7 @@ impl Worker {
             previews: Vec::new(),
             moves: Vec::new(),
             removals: Vec::new(),
-            awaited_resume_data: BTreeSet::new(),
+            awaited_resume_data: BTreeMap::new(),
             changed: BTreeSet::new(),
             removed: BTreeSet::new(),
             statistics: Statistics::default(),
@@ -739,6 +739,7 @@ impl Worker {
     fn forget(&mut self, id: &TorrentId) -> Result<()> {
         self.store.remove(id)?;
         self.torrents.remove(id);
+        self.awaited_resume_data.remove(id);
         self.changed.remove(id);
         self.removed.insert(id.clone());
         for pending in &mut self.moves {
@@ -936,14 +937,27 @@ impl Worker {
     }
 
     fn request_resume_data(&mut self, id: &TorrentId) {
-        if self.is_restored(id) {
-            let _ = self.session.pin_mut().request_resume_data(id, false);
+        self.await_resume_data(id, false);
+    }
+
+    fn request_all_resume_data(&mut self, only_if_modified: bool) {
+        let ids: Vec<_> = self.torrents.keys().cloned().collect();
+        ids.iter().for_each(|id| self.await_resume_data(id, only_if_modified));
+    }
+
+    fn await_resume_data(&mut self, id: &TorrentId, only_if_modified: bool) {
+        if self.is_restored(id) && self.session.pin_mut().request_resume_data(id, only_if_modified).is_ok() {
+            *self.awaited_resume_data.entry(id.clone()).or_default() += 1;
         }
     }
 
-    fn request_all_resume_data(&mut self, only_if_modified: bool) -> BTreeSet<TorrentId> {
-        let ids: BTreeSet<_> = self.torrents.keys().filter(|id| self.is_restored(id)).cloned().collect();
-        ids.into_iter().filter(|id| self.session.pin_mut().request_resume_data(id, only_if_modified).is_ok()).collect()
+    fn receive_resume_data(&mut self, id: &TorrentId) {
+        if let Some(count) = self.awaited_resume_data.get_mut(id) {
+            *count -= 1;
+            if *count == 0 {
+                self.awaited_resume_data.remove(id);
+            }
+        }
     }
 
     fn save_everything(&mut self, messages: &Receiver<Message>, deadline: Instant) -> Result<()> {
@@ -952,7 +966,7 @@ impl Worker {
         self.save_queue()?;
         self.session.pin_mut().pause_all()?;
         self.save_failure = None;
-        self.awaited_resume_data = self.request_all_resume_data(false);
+        self.request_all_resume_data(false);
         self.save_counters()?;
         while !self.awaited_resume_data.is_empty() || self.torrents.values().any(|torrent| torrent.moving) {
             match messages.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
@@ -1063,12 +1077,12 @@ impl Worker {
                 self.publish();
             }
             EventKind::ResumeData => {
-                self.awaited_resume_data.remove(&id);
+                self.receive_resume_data(&id);
                 if self.is_restored(&id) && let Err(error) = self.keep_known_pieces(&id, data).and_then(|data| self.store.save_resume_data(&id, &data)) {
                     self.save_failure = Some(error);
                 }
             }
-            EventKind::ResumeDataUnavailable => drop(self.awaited_resume_data.remove(&id)),
+            EventKind::ResumeDataUnavailable => self.receive_resume_data(&id),
             EventKind::ResumeDataRejected => {
                 if let Some(torrent) = self.torrents.get_mut(&id).filter(|torrent| torrent.restoring) {
                     torrent.restoring = false;
@@ -1142,7 +1156,6 @@ impl Worker {
         let Some(torrent) = self.torrents.get_mut(id).filter(|torrent| torrent.has_settled_files()) else { return Ok(()) };
         torrent.recovery.record_attempt(Instant::now());
         if torrent.status.completed_bytes >= torrent.status.wanted_bytes {
-            torrent.recovery.finish();
             return Ok(());
         }
         let save_path = PathBuf::from(&torrent.status.save_path);

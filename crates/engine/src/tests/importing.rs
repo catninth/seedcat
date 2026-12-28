@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use model::{FilePriority, TorrentState, Verification};
 
 use super::support::{Client, Content, PIECE_BYTES, SECRET, Tracker, wait_for};
-use crate::{EngineError, ImportOutcome};
+use crate::{EngineError, ImportOutcome, bridge};
 
 #[test]
 fn complete_torrent_is_imported_paused_without_a_full_check() {
@@ -161,13 +161,23 @@ fn import_without_skipped_files(client: &Client, content: &Content) {
     client.engine.import(&record, false).unwrap();
 }
 
+fn every_wanted_piece_is_stored(client: &Client, content: &Content) -> bool {
+    let record = client.engine.export(Some(vec![content.id()])).unwrap().remove(0);
+    let owned = bridge::read_pieces(&record.resume_data.unwrap()).unwrap().owned;
+    let details = client.engine.details(content.id()).unwrap();
+    let mut start = 0;
+    details.files.iter().all(|file| {
+        let first = start / details.piece_bytes;
+        start += file.size_bytes;
+        file.priority == FilePriority::Skip || owned[first as usize..start.div_ceil(details.piece_bytes) as usize].iter().all(|owned| *owned)
+    })
+}
+
 fn wait_until_complete(client: &Client, content: &Content) {
     wait_for("minden kért darab megvan", || {
         let torrent = client.summary(&content.id());
         let is_complete = torrent.state == TorrentState::Paused && torrent.wanted_bytes > 0 && torrent.completed_bytes == torrent.wanted_bytes;
-        let files = client.engine.details(content.id()).unwrap().files;
-        let is_verified = files.iter().filter(|file| file.priority != FilePriority::Skip).all(|file| file.completed_bytes == file.size_bytes);
-        (is_complete && is_verified).then_some(())
+        (is_complete && every_wanted_piece_is_stored(client, content)).then_some(())
     });
 }
 
