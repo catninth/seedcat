@@ -147,12 +147,6 @@ pub struct FileTree {
 
 impl FileTree {
     pub fn new(files: Vec<TorrentFile>) -> Self {
-        let mut tree = Self::default();
-        tree.replace(files);
-        tree
-    }
-
-    pub fn contents(files: Vec<TorrentFile>) -> Self {
         let nodes = build(&files, &HashSet::new());
         let without_top = nodes.first().is_some_and(|top| top.folder && top.files.len() == files.len());
         let collapsed = nodes.into_iter().skip(usize::from(without_top)).filter(|node| node.folder).map(|node| node.path).collect();
@@ -174,7 +168,9 @@ impl FileTree {
     }
 
     pub fn replace(&mut self, files: Vec<TorrentFile>) {
-        if self.files != files {
+        if self.files.is_empty() {
+            *self = Self::new(files);
+        } else if self.files != files {
             self.files = files;
             self.rebuild();
         }
@@ -276,12 +272,23 @@ mod tests {
     fn contents_leave_out_the_top_folder_and_start_closed() {
         let rows = |tree: &FileTree| tree.nodes().iter().map(|node| (node.name.clone(), node.depth)).collect::<Vec<_>>();
         let row = |name: &str, depth| (name.to_owned(), depth);
-        let mut tree = FileTree::contents(files(&[("m/a/x/1", Normal), ("m/a/2", Normal), ("m/3", Normal)]));
+        let mut tree = FileTree::new(files(&[("m/a/x/1", Normal), ("m/a/2", Normal), ("m/3", Normal)]));
         assert_eq!(rows(&tree), [row("a", 0), row("3", 0)]);
         tree.fold("m/a/");
         assert_eq!(rows(&tree), [row("a", 0), row("x", 1), row("2", 1), row("3", 0)]);
-        assert_eq!(rows(&FileTree::contents(files(&[("1", Normal)]))), [row("1", 0)]);
-        assert_eq!(rows(&FileTree::contents(mixed())), [row("a", 0), row("b", 0)]);
-        assert!(FileTree::contents(Vec::new()).nodes().is_empty());
+        assert_eq!(rows(&FileTree::new(files(&[("1", Normal)]))), [row("1", 0)]);
+        assert_eq!(rows(&FileTree::new(mixed())), [row("a", 0), row("b", 0)]);
+        assert!(FileTree::new(Vec::new()).nodes().is_empty());
+    }
+
+    #[test]
+    fn a_refresh_keeps_the_opened_folders_and_a_late_file_list_starts_closed() {
+        let names = |tree: &FileTree| tree.nodes().iter().map(|node| node.name.clone()).collect::<Vec<_>>();
+        let mut tree = FileTree::default();
+        tree.replace(files(&[("m/a/1", Normal), ("m/b/2", Normal)]));
+        assert_eq!(names(&tree), ["a", "b"]);
+        tree.fold("m/a/");
+        tree.replace(files(&[("m/a/1", High), ("m/b/2", Normal)]));
+        assert_eq!(names(&tree), ["a", "1", "b"]);
     }
 }

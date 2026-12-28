@@ -53,7 +53,7 @@
 - **Az aláírást a Tauri parancssori eszköze végzi**, mert a közös frissítő az ő kulcs- és aláírásformátumát olvassa. A programba nem kerül belőle semmi.
 - **A telepítő megvárja a kilépést:** frissítéskor legfeljebb 60 másodpercig figyeli a futó program zárját, mert a motor leállása 20 másodperc is lehet.
 - **Az ikon** három rajzból áll, mert kis méretben a részletek összefolynak: 16–20, 24–40 és 48 képponttól.
-- **A hozzáadásnál a fájlok ikonja** a kiterjesztésből jön (`SHGFI_USEFILEATTRIBUTES`), mert a fájlok ekkor még nincsenek a lemezen. Kiterjesztésenként egyszer kérdezzük le a Windowstól. A kis ikon 100%-os nagyításnál éles, fölötte a nagyot kicsinyítjük.
+- **A fájllista ikonjai** a kiterjesztésből jönnek (`SHGFI_USEFILEATTRIBUTES`), mert a fájlok a hozzáadásnál még nincsenek a lemezen. Kiterjesztésenként egyszer kérdezzük le a Windowstól. A kis ikon 100%-os nagyításnál éles, fölötte a nagyot kicsinyítjük.
 
 ## Kipróbálva
 

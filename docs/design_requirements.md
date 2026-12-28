@@ -116,7 +116,7 @@ Egyetlen kijelölt torrentről szól. Több kijelöltnél a darabszám látszik,
 | Trackerek | rendezhető lista (`TRACKER_COLUMNS`), a hibaüzenettel; a cím mindig maszkolt |
 | Grafikon | letöltés és feltöltés az utolsó 5 percben, bármely időpont értéke leolvasható; kijelölés nélkül az összes forgalom |
 
-A fájlfa több ezer fájllal is használható, a mappák becsukhatók, és a részben kiválasztott mappa megkülönböztethető.
+A fájllista a hozzáadásnál és itt ugyanaz az elem (`file_tree`), itt a készültség és a prioritás oszlopa is látszik. A torrent mappájának tartalmával kezdődik, minden mappa csukva indul, a kinyitott nyitva marad, amíg a torrent ki van jelölve. A mappák és a fájlok a Windows saját ikonját kapják kiterjesztés szerint (`FileTree`, `SystemIcon`). Több ezer fájllal is használható, és a részben kiválasztott mappa megkülönböztethető.
 
 ## 5. Hozzáadás
 
@@ -125,7 +125,6 @@ A fájlfa több ezer fájllal is használható, a mappák becsukhatók, és a r�
 3. **Beállítás**:
    - név, megjegyzés, privát-e,
    - fájlok kiválasztása, mind és egyik sem, a kiválasztottak száma és mérete; fájlonkénti prioritás itt nincs, az a részleteknél állítható,
-   - a fájllista a torrent mappájának tartalmával kezdődik, minden mappa csukva indul, és a mappák, fájlok a Windows saját ikonját kapják kiterjesztés szerint (`FileTree::contents`, `SystemIcon`),
    - célmappa, alapból az alapértelmezett; látszik a szabad hely, és ha kevés, akkor az is, mennyi hiányzik,
    - prioritás, címkék (meglévőből vagy új), azonnali indítás.
 4. Ha a torrent már a listában van, ez látszik, és nem adható hozzá újra.

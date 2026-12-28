@@ -225,6 +225,11 @@ fn torrents_are_listed_selected_and_filtered() {
     screen.app.details.show(Ok(details()));
     screen.show();
     assert!(screen.shows("lemezkép.iso"));
+    assert!(!screen.shows("Minta") && screen.shows("képek") && !screen.shows("első.jpg") && screen.shows("lemezkép.iso prioritása"));
+    screen.change(|app| app.details.files_mut().unwrap().fold("Minta/képek/"));
+    screen.app.details.show(Ok(details()));
+    screen.show();
+    assert!(screen.shows("első.jpg"));
     screen.picture("details_files");
     for (tab, name) in [(DetailTab::Info, "info"), (DetailTab::Peers, "peers"), (DetailTab::Trackers, "trackers"), (DetailTab::Chart, "chart")] {
         screen.change(|app| app.stored.layout.details_tab = tab);
