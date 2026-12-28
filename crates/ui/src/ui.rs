@@ -8,7 +8,7 @@ use crate::editor::{Edit, Editor};
 use crate::geometry::{Point, Rect, Size};
 use crate::input::{Key, KeyCode};
 use crate::layout::{Item, Layout, Scroll, topmost};
-use crate::node::{Content, Cursor, Drag, Field, Font, Id, MouseButton, Node, Press, TextAlign, id};
+use crate::node::{FocusRing, Content, Cursor, Drag, Field, Font, Id, MouseButton, Node, Press, TextAlign, id};
 use crate::painter::{Canvas, Graphics, Paragraph};
 use crate::theme::Tint;
 
@@ -201,7 +201,8 @@ impl<S> Ui<S> {
     }
 
     fn run(&mut self, state: &mut S, origin: usize, action: impl FnOnce(&mut S, &mut Context)) {
-        let mut context = Context { size: self.size, origin: self.items[origin].rect, ..Context::default() };
+        let scrolled_areas = self.items.iter().filter_map(|item| Some((item.id, item.scroll?))).collect();
+        let mut context = Context { size: self.size, origin: self.items[origin].rect, scrolled_areas, ..Context::default() };
         action(state, &mut context);
         self.settle(state, context);
     }
@@ -807,10 +808,11 @@ impl<S> Ui<S> {
             let item = &self.items[index];
             let field = matches!(item.content, Content::Field(_));
             let shown = if field { self.field(index).is_some_and(|field| !field.read_only) } else { self.from_keyboard && item.behaviour.modal.is_none() };
-            if shown {
+            if shown && item.paint.focus_ring != FocusRing::Hidden {
                 set_clip(&mut clip, Some(item.clip));
-                let ring = item.rect.expanded(if item.paint.inner_ring { 0.0 } else { 4.0 });
-                let radius = item.paint.corners[0].max(2.0) + if item.paint.inner_ring { 0.0 } else { 3.0 };
+                let distance = if item.paint.focus_ring == FocusRing::Inner { 0.0 } else { 4.0 };
+                let ring = item.rect.expanded(distance);
+                let radius = if distance > 0.0 { item.paint.corners[0].max(2.0) + 3.0 } else { item.paint.corners[0].max(2.0) };
                 canvas.outline(ring, radius, 2.0, Tint::Down, false);
             }
         }

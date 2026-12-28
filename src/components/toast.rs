@@ -10,7 +10,7 @@ const LETTER_MS: u64 = 40;
 
 #[derive(Default)]
 pub struct Toast {
-    text: Option<String>,
+    pub text: Option<String>,
     number: u64,
 }
 

@@ -85,7 +85,7 @@ pub fn file_tree(frame: &Frame, list: FileList, tree: &FileTree) -> View {
             .when(with_progress, |line| line.child(done()))
             .child(row().width(PRIORITY_WIDTH).padding(0.0, 8.0).child(priority_choice(list, tree, node, skipped).grow()))
     };
-    let whole = column().scroll_both().id(list.name()).role(Role::Grid).label("Fájlok").rows(tree.nodes().len() + 1).focusable().inner_ring().child(header);
+    let whole = column().scroll_both().id(list.name()).role(Role::Grid).label("Fájlok").rows(tree.nodes().len() + 1).focusable().without_ring().child(header);
     VirtualRows::new(scroll, tree.nodes().len(), ROW_HEIGHT).fill(whole, build)
 }
 

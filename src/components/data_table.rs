@@ -70,7 +70,7 @@ impl<Row: 'static> DataTable<'_, Row> {
             let line = row().align(Align::Stretch).width(width).height(ROW_HEIGHT).line_bottom().hover(Tint::Background).tabular().role(Role::Row).row_index(index + 1).key(index);
             line.children(leading.map(|leading| row().width(LEADING_WIDTH).edges(14.0, 0.0, 0.0, 0.0).child(leading(item)))).children(cells)
         };
-        let list = column().scroll_both().grow().id(self.name).role(Role::Grid).label(self.label).rows(rows.len() + 1).focusable().inner_ring().child(header);
+        let list = column().scroll_both().grow().id(self.name).role(Role::Grid).label(self.label).rows(rows.len() + 1).focusable().without_ring().child(header);
         VirtualRows::new(scroll, rows.len(), ROW_HEIGHT).fill(list, build)
     }
 }

@@ -282,6 +282,7 @@ fn keys_move_the_selection_and_reach_the_commands() {
     screen.click(&first);
     screen.key(KeyCode::Down, false);
     assert_eq!(screen.app.selected_ids(), [screen.app.shown.ids[1].clone()]);
+    screen.picture("list_by_keyboard");
     screen.key(KeyCode::Letter('A'), true);
     assert_eq!(screen.app.selected_ids().len(), 7);
     screen.key(KeyCode::Delete, false);
@@ -291,6 +292,28 @@ fn keys_move_the_selection_and_reach_the_commands() {
     assert!(screen.app.dialog.is_none());
     screen.key(KeyCode::Escape, false);
     assert!(screen.app.selected_ids().is_empty());
+}
+
+#[test]
+fn the_menu_key_works_wherever_the_focus_is_and_asks_for_a_selection() {
+    let mut screen = Screen::standard();
+    let press = |screen: &mut Screen| {
+        screen.ui.key(&mut screen.app, &Key { code: KeyCode::F10, shift: true, control: false, alt: false });
+        screen.show();
+    };
+    press(&mut screen);
+    assert!(screen.app.popup.is_none());
+    assert_eq!(screen.app.toast.text.as_deref(), Some("Előbb jelölj ki egy torrentet."));
+    let row = screen.ui.place_of("Minta fotógyűjtemény").unwrap();
+    screen.click("Minta fotógyűjtemény");
+    press(&mut screen);
+    screen.picture("menu_key");
+    let from_list = screen.ui.place_of("Kényszerített indítás").unwrap();
+    assert!((0.0..120.0).contains(&(from_list.y - row.bottom())), "{from_list:?} {row:?}");
+    screen.key(KeyCode::Escape, false);
+    screen.key(KeyCode::Letter('F'), true);
+    press(&mut screen);
+    assert_eq!(screen.ui.place_of("Kényszerített indítás"), Some(from_list));
 }
 
 #[test]

@@ -199,13 +199,14 @@ Hozzáadás, téma váltása, beállítások.
 | Ctrl+A, Esc | mindent kijelöl, kijelölés törlése |
 | Ctrl+Fel, Ctrl+Le | mozgatás a sorban |
 | Enter | mappa megnyitása |
-| Shift+F10 | a torrent műveletei |
+| Shift+F10, Menü | a kijelölt torrentek műveletei, bárhol van a fókusz; kijelölés nélkül értesítés kéri a kijelölést |
 | Del, Shift+Del | eltávolítás a listából, adatokkal együtt |
 
 Nyitott párbeszéd alatt a fenti gyorsbillentyűk nem hatnak a főnézetre.
 
 ## 12. Általános elvárások
 
+- Billentyűzetnél a gombok és mezők fókusza keretet kap, a táblázatok nem. A torrentlistában az aktuális sor jelölése látszik.
 - Minden művelet egér nélkül is elérhető. Párbeszéd bezárása után a fókusz visszakerül oda, ahonnan nyílt, vagy a listára.
 - Képernyőolvasóval is érthető: a vezérlőknek van nevük, a változó állapot bejelentődik.
 - Világos és sötét témában is olvasható, a hiba és a kijelölés mindkettőben felismerhető.

@@ -14,6 +14,7 @@ pub enum WindowCommand {
 pub struct Context {
     pub size: Size,
     pub(crate) origin: Rect,
+    pub(crate) scrolled_areas: Vec<(Id, Rect)>,
     pub(crate) focus: Option<Id>,
     pub(crate) reveal: Option<(Id, f32, f32)>,
     pub(crate) reset: Vec<Id>,
@@ -48,6 +49,11 @@ impl Context {
 
     pub fn origin(&self) -> Rect {
         self.origin
+    }
+
+    pub fn scrolled_area(&self, name: &str) -> Option<Rect> {
+        let wanted = id(name);
+        self.scrolled_areas.iter().find(|(id, _)| *id == wanted).map(|(_, area)| *area)
     }
 
     pub fn below(&self) -> Point {

@@ -29,6 +29,7 @@ pub fn view(app: &App, frame: &Frame) -> View {
         (None, None) => None,
     };
     let popup = app.popup.as_ref().and_then(|popup| main_window::menus::view(app, popup));
+    let scrolled = frame.scroll(main_window::torrent_table::GRID).y;
     let layer = |content: View, key: &'static str| content.key((key, app.dialog_number));
     column()
         .cover()
@@ -37,5 +38,5 @@ pub fn view(app: &App, frame: &Frame) -> View {
         .children(dialog.map(|dialog| layer(dialog, "dialog")))
         .children(popup)
         .children(toast(&app.toast))
-        .on_key(|app, context, key| app.main_shortcut(context, key))
+        .on_key(move |app, context, key| app.main_shortcut(context, key, scrolled))
 }

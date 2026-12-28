@@ -5,7 +5,7 @@ mod rate_chart;
 mod shortcuts;
 mod sidebar;
 mod toolbar;
-mod torrent_table;
+pub mod torrent_table;
 
 use logic::filters::{LabelFilter, StatusFilter};
 use logic::format::{bytes, count, integer};

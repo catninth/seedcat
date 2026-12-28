@@ -128,6 +128,14 @@ pub struct Lines {
     pub bottom: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum FocusRing {
+    #[default]
+    Outer,
+    Inner,
+    Hidden,
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Paint {
     pub background: Option<Tint>,
@@ -138,7 +146,7 @@ pub struct Paint {
     pub shadow: bool,
     pub marker: bool,
     pub faded: bool,
-    pub inner_ring: bool,
+    pub focus_ring: FocusRing,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -660,7 +668,12 @@ impl<S> Node<S> {
     }
 
     pub fn inner_ring(mut self) -> Self {
-        self.paint.inner_ring = true;
+        self.paint.focus_ring = FocusRing::Inner;
+        self
+    }
+
+    pub fn without_ring(mut self) -> Self {
+        self.paint.focus_ring = FocusRing::Hidden;
         self
     }
 

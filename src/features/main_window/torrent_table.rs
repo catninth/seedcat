@@ -3,7 +3,7 @@ use logic::file_nodes::Checked;
 use logic::format::short_date;
 use logic::sort_rows::Sort;
 use logic::status::{Listed, Status, progress, status, unfinished_percent};
-use ui::{Align, Context, Cursor, Frame, Justify, KeyCode, MouseButton, Point, Role, Tint, column, icon, row, text};
+use ui::{Align, Context, Cursor, Frame, Justify, MouseButton, Point, Role, Tint, column, icon, row, text};
 
 use crate::app::{App, Popup, TorrentMenu};
 use crate::components::controls::{checkbox, labelled_icon, progress as progress_bar, small_icon_button, unfocused};
@@ -16,7 +16,7 @@ const ROW_HEIGHT: f32 = 47.0;
 const EDGE_WIDTH: f32 = 40.0;
 const SMALLEST_WIDTH: f32 = 44.0;
 const HANDLE_WIDTH: f32 = 11.0;
-const GRID: &str = "grid";
+pub const GRID: &str = "grid";
 const NAME: &str = "name";
 
 struct Look {
@@ -142,14 +142,9 @@ pub fn view(app: &App, frame: &Frame) -> View {
     };
 
     let page_rows = (((scroll.viewport.height - HEADER_HEIGHT) / ROW_HEIGHT) as usize).max(1);
-    let grid = column().grow().scroll_both().id(GRID).tabular().role(Role::Grid).label("Torrentlista").rows(rows + 1).focusable().inner_ring();
+    let grid = column().grow().scroll_both().id(GRID).tabular().role(Role::Grid).label("Torrentlista").rows(rows + 1).focusable().without_ring();
     let grid = grid.child(header).on_key(move |app, context, key| {
         if app.torrent_shortcut(key) {
-            return true;
-        }
-        if key.code == KeyCode::Menu || (key.code == KeyCode::F10 && key.shift) {
-            let position = menu_position(app, context, scroll.y);
-            app.open_menu(TorrentMenu::Actions, position);
             return true;
         }
         let Some(step) = selection_key(key) else { return false };
@@ -178,10 +173,10 @@ fn active_row(app: &App) -> Option<usize> {
     app.shown.ids.iter().position(|id| id == active)
 }
 
-fn menu_position(app: &App, context: &Context, scrolled: f32) -> Point {
-    let area = context.origin();
+pub fn menu_position(app: &App, context: &Context, scrolled: f32) -> Option<Point> {
+    let area = context.scrolled_area(GRID)?;
     let below = active_row(app).map_or(0.0, |index| (index + 1) as f32 * ROW_HEIGHT - scrolled);
-    Point { x: area.x + 60.0, y: area.y + HEADER_HEIGHT + below.clamp(0.0, (area.height - HEADER_HEIGHT).max(0.0)) }
+    Some(Point { x: area.x + 60.0, y: area.y + below.clamp(0.0, area.height) })
 }
 
 fn cell(column: &Column<Listed>, torrent: &Listed) -> View {
