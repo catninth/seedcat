@@ -142,12 +142,22 @@ pub struct FileTree {
     files: Vec<TorrentFile>,
     nodes: Vec<FileNode>,
     collapsed: HashSet<String>,
+    without_top: bool,
 }
 
 impl FileTree {
     pub fn new(files: Vec<TorrentFile>) -> Self {
         let mut tree = Self::default();
         tree.replace(files);
+        tree
+    }
+
+    pub fn contents(files: Vec<TorrentFile>) -> Self {
+        let nodes = build(&files, &HashSet::new());
+        let without_top = nodes.first().is_some_and(|top| top.folder && top.files.len() == files.len());
+        let collapsed = nodes.into_iter().skip(usize::from(without_top)).filter(|node| node.folder).map(|node| node.path).collect();
+        let mut tree = Self { files, collapsed, without_top, ..Self::default() };
+        tree.rebuild();
         tree
     }
 
@@ -184,6 +194,10 @@ impl FileTree {
 
     fn rebuild(&mut self) {
         self.nodes = build(&self.files, &self.collapsed);
+        if self.without_top {
+            self.nodes.remove(0);
+            self.nodes.iter_mut().for_each(|node| node.depth -= 1);
+        }
     }
 }
 
@@ -257,5 +271,17 @@ mod tests {
         assert_eq!(names(&mixed(), "a/"), ["a", "b"]);
         assert_eq!(names(&mixed(), "a/x/"), ["a", "x", "3", "b"]);
         assert_eq!(names(&mixed(), ""), ["a", "x", "1", "2", "3", "b"]);
+    }
+    #[test]
+    fn contents_leave_out_the_top_folder_and_start_closed() {
+        let rows = |tree: &FileTree| tree.nodes().iter().map(|node| (node.name.clone(), node.depth)).collect::<Vec<_>>();
+        let row = |name: &str, depth| (name.to_owned(), depth);
+        let mut tree = FileTree::contents(files(&[("m/a/x/1", Normal), ("m/a/2", Normal), ("m/3", Normal)]));
+        assert_eq!(rows(&tree), [row("a", 0), row("3", 0)]);
+        tree.fold("m/a/");
+        assert_eq!(rows(&tree), [row("a", 0), row("x", 1), row("2", 1), row("3", 0)]);
+        assert_eq!(rows(&FileTree::contents(files(&[("1", Normal)]))), [row("1", 0)]);
+        assert_eq!(rows(&FileTree::contents(mixed())), [row("a", 0), row("b", 0)]);
+        assert!(FileTree::contents(Vec::new()).nodes().is_empty());
     }
 }

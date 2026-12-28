@@ -124,7 +124,8 @@ A fájlfa több ezer fájllal is használható, a mappák becsukhatók, és a r�
 2. **Beolvasás:** magnetnél a fájllista lekérése tovább tarthat, közben megszakítható.
 3. **Beállítás**:
    - név, megjegyzés, privát-e,
-   - fájlok kiválasztása és prioritása, mind és egyik sem, a kiválasztottak száma és mérete,
+   - fájlok kiválasztása, mind és egyik sem, a kiválasztottak száma és mérete; fájlonkénti prioritás itt nincs, az a részleteknél állítható,
+   - a fájllista a torrent mappájának tartalmával kezdődik, minden mappa csukva indul, és a mappák, fájlok a Windows saját ikonját kapják kiterjesztés szerint (`FileTree::contents`, `SystemIcon`),
    - célmappa, alapból az alapértelmezett; látszik a szabad hely, és ha kevés, akkor az is, mennyi hiányzik,
    - prioritás, címkék (meglévőből vagy új), azonnali indítás.
 4. Ha a torrent már a listában van, ez látszik, és nem adható hozzá újra.

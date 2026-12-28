@@ -51,10 +51,10 @@ pub fn view(app: &App, popup: &Popup) -> Option<View> {
             });
             menu("Látható oszlopok", *position, 220.0, std::iter::once(menu_title("Látható oszlopok")).chain(lines))
         }
-        Popup::FilePriority { list, indexes, current, position } => {
+        Popup::FilePriority { indexes, current, position } => {
             let items = FILE_PRIORITIES.map(|(priority, label)| {
-                let (list, indexes) = (*list, indexes.clone());
-                menu_item(Entry { picture: None, label, shortcut: "" }, Some(*current == Some(priority)), move |app, _| list.set_priority(app, indexes.clone(), priority))
+                let indexes = indexes.clone();
+                menu_item(Entry { picture: None, label, shortcut: "" }, Some(*current == Some(priority)), move |app, _| app.set_file_priorities(indexes.clone(), priority))
             });
             menu("Prioritás", *position, 140.0, items)
         }

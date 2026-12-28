@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use windows::Win32::Graphics::Direct2D::Common::{D2D_RECT_F, D2D1_COLOR_F};
 use windows::Win32::Graphics::Direct2D::{
-    D2D1_ANTIALIAS_MODE_ALIASED, D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_ROUND, D2D1_DASH_STYLE_CUSTOM, D2D1_DASH_STYLE_SOLID, D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1_ELLIPSE, D2D1_FACTORY_TYPE_SINGLE_THREADED,
+    D2D1_ANTIALIAS_MODE_ALIASED, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_ROUND, D2D1_DASH_STYLE_CUSTOM, D2D1_DASH_STYLE_SOLID, D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1_ELLIPSE, D2D1_FACTORY_TYPE_SINGLE_THREADED,
     D2D1_LINE_JOIN_ROUND, D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES, D2D1CreateFactory, ID2D1Factory, ID2D1PathGeometry, ID2D1RenderTarget, ID2D1SolidColorBrush, ID2D1StrokeStyle,
 };
 use windows::Win32::Graphics::DirectWrite::{
@@ -12,6 +12,7 @@ use windows::Win32::Graphics::DirectWrite::{
     DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_TEXT_METRICS, DWRITE_TEXT_RANGE, DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER,
     DWRITE_WORD_WRAPPING_EMERGENCY_BREAK, DWRITE_WORD_WRAPPING_NO_WRAP, IDWriteTextFormat1, IDWriteTextLayout,
 };
+use windows::Win32::Graphics::Imaging::IWICBitmapSource;
 use windows::core::{BOOL, Interface, Result, w};
 use windows_numerics::{Matrix3x2, Vector2};
 
@@ -19,6 +20,7 @@ use crate::fonts::Fonts;
 use crate::geometry::{Point, Rect, Size};
 use crate::node::{Font, TextAlign};
 use crate::path::geometry;
+use crate::system_icon::SystemIcon;
 use crate::theme::{Color, Theme, Tint};
 
 const UNLIMITED: f32 = 100_000.0;
@@ -94,6 +96,7 @@ pub struct Graphics {
     formats: RefCell<HashMap<FormatKey, (IDWriteTextFormat1, f32, f32)>>,
     layouts: RefCell<HashMap<LayoutKey, Paragraph>>,
     paths: RefCell<HashMap<(&'static str, bool), ID2D1PathGeometry>>,
+    system_icons: RefCell<HashMap<(SystemIcon, bool), Option<IWICBitmapSource>>>,
 }
 
 impl Graphics {
@@ -118,6 +121,7 @@ impl Graphics {
                 formats: RefCell::default(),
                 layouts: RefCell::default(),
                 paths: RefCell::default(),
+                system_icons: RefCell::default(),
             })
         }
     }
@@ -205,6 +209,10 @@ impl Graphics {
         let geometry = geometry(&self.factory, path, filled)?;
         self.paths.borrow_mut().insert((path, filled), geometry.clone());
         Ok(geometry)
+    }
+
+    fn system_icon(&self, icon: &SystemIcon, large: bool) -> Option<IWICBitmapSource> {
+        self.system_icons.borrow_mut().entry((icon.clone(), large)).or_insert_with(|| icon.load(large).ok()).clone()
     }
 }
 
@@ -343,6 +351,13 @@ impl<'a> Canvas<'a> {
 
     pub fn icon(&self, path: &'static str, rect: Rect, turned: bool, tint: Tint) {
         self.within(Point { x: rect.x, y: rect.y }, rect.width / 24.0, if turned { 90.0 } else { 0.0 }, 12.0, |canvas| canvas.stroke_path(path, 2.0, tint));
+    }
+
+    pub fn system_icon(&self, icon: &SystemIcon, rect: Rect) -> bool {
+        let Some(source) = self.graphics.system_icon(icon, self.pixels > 1.0) else { return false };
+        let Ok(bitmap) = (unsafe { self.target.CreateBitmapFromWicBitmap(&source, None) }) else { return false };
+        unsafe { self.target.DrawBitmap(&bitmap, Some(&self.edges(rect)), self.opacity.get(), D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None) };
+        true
     }
 
     pub fn text(&self, text: &Rc<str>, font: &Font, rect: Rect, wrap: bool, align: TextAlign) {

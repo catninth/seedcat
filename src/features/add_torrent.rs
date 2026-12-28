@@ -115,7 +115,7 @@ impl App {
             Ok(preview) if preview.already_added => dialog.step = Step::Existing(preview.name),
             Ok(preview) => {
                 dialog.step = Step::Ready(Box::new(AddForm {
-                    files: FileTree::new(preview.files.clone()),
+                    files: FileTree::contents(preview.files.clone()),
                     preview,
                     save_path: dialog.default_path.clone(),
                     priority: TorrentPriority::Normal,
@@ -230,7 +230,7 @@ fn form_step(app: &App, frame: &Frame, form: &AddForm) -> [View; 2] {
         .child(text(amount).weight(700).grow())
         .child(tiny(text_button(Look::Ghost, "Mind")).on_click(change(|form| form.select(true))))
         .child(tiny(text_button(Look::Ghost, "Egyik sem")).on_click(change(|form| form.select(false))));
-    let height = (35.0 + 36.0 * form.files.nodes().len() as f32).min(FILES_HEIGHT);
+    let height = FileList::Added.height_of(form.files.nodes().len().max(form.files.files().len())).min(FILES_HEIGHT);
     let files = framed(file_tree(frame, FileList::Added, &form.files).grow()).rigid().height(height);
     let kind = if form.preview.private { "Privát torrent." } else { "Nyilvános torrent." };
     let comment = if form.preview.comment.is_empty() { String::new() } else { format!(" Megjegyzés: {}", form.preview.comment) };

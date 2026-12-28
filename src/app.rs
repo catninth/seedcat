@@ -15,7 +15,6 @@ use model::{FilePriority, SessionStats, Settings, TorrentId, TorrentSource, Torr
 use ui::{Context, Delegate, Frame, Node, Palette, Point, Sender, Theme, WindowCommand};
 
 use crate::closing::Closing;
-use crate::components::file_tree::FileList;
 use crate::components::toast::Toast;
 use crate::errors::{Answer, UNEXPECTED, engine_error};
 use crate::features::add_torrent::AddDialog;
@@ -48,7 +47,7 @@ pub enum TorrentMenu {
 pub enum Popup {
     Torrent(TorrentMenu, Point),
     Columns(Point),
-    FilePriority { list: FileList, indexes: Vec<u32>, current: Option<FilePriority>, position: Point },
+    FilePriority { indexes: Vec<u32>, current: Option<FilePriority>, position: Point },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

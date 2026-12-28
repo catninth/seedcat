@@ -366,7 +366,11 @@ fn a_torrent_is_added_step_by_step() {
     let preview =
         TorrentPreview { id: String::new(), name: "Minta".to_owned(), total_bytes: 0, files: files(), private: true, comment: "Mesterséges próbaadat".to_owned(), already_added: false };
     screen.change(|app| app.show_preview(Ok(preview)));
+    assert!(screen.shows("képek") && !screen.shows("első.jpg") && !screen.shows("lemezkép.iso prioritása"));
     screen.picture("add_form");
+    screen.change(|app| app.add_form().unwrap().files.fold("Minta/képek/"));
+    assert!(screen.shows("első.jpg"));
+    screen.picture("add_form_open");
     screen.click("Egyik sem");
     assert!(screen.shows("Válassz ki legalább egy fájlt."));
     screen.click("Mégse");
