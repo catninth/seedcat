@@ -16,7 +16,6 @@ pub fn torrent() -> TorrentSummary {
         upload_rate: 0,
         downloaded_bytes: 400,
         uploaded_bytes: 0,
-        eta_seconds: None,
         seeding_seconds: 0,
         priority: TorrentPriority::Normal,
         queue_position: None,

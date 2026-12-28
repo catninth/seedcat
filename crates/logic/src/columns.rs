@@ -1,6 +1,6 @@
 use model::{FilePriority, ImportItem, Peer, TorrentPriority, Tracker, TrackerStatus};
 
-use crate::format::{MISSING, bytes, date, duration, percent, rate, ratio};
+use crate::format::{MISSING, bytes, date, duration, percent, rate, ratio, remaining};
 use crate::import_selection::item_notice;
 use crate::sort_rows::{Sort, SortValue, sort_rows};
 use crate::status::{self, Listed, is_downloading, status_sort_value, status_text, unfinished_percent};
@@ -70,7 +70,7 @@ pub const TORRENT_COLUMNS: [Column<Listed>; 17] = [
     column("size", "Méret", |torrent| torrent.wanted_bytes.into(), |torrent| if torrent.wanted_bytes > 0 { bytes(torrent.wanted_bytes) } else { MISSING.to_owned() }),
     column("down", "Letöltés", |torrent| torrent.download_rate.into(), |torrent| active_rate(torrent.download_rate)),
     column("up", "Feltöltés", |torrent| torrent.upload_rate.into(), |torrent| active_rate(torrent.upload_rate)),
-    column("eta", "Hátralévő", |torrent| torrent.eta_seconds.into(), |torrent| torrent.eta_seconds.map(duration).unwrap_or_default()),
+    column("eta", "Hátralévő", |torrent| torrent.eta_seconds.into(), |torrent| torrent.eta_seconds.map(remaining).unwrap_or_default()),
     column("ratio", "Arány", |torrent| status::ratio(torrent).into(), |torrent| ratio(status::ratio(torrent))),
     column("queue", "Sor", |torrent| torrent.queue_position.into(), |torrent| torrent.queue_position.map(|position| (position + 1).to_string()).unwrap_or_default()),
     column("seeds", "Seedek", |torrent| torrent.connected_seeds.into(), |torrent| swarm(torrent.connected_seeds, torrent.total_seeds)),
@@ -123,6 +123,7 @@ mod tests {
         let torrent = |name: &str, state, waiting_for_data, completed_bytes| Listed {
             torrent: TorrentSummary { name: name.into(), state, completed_bytes, ..samples::torrent() },
             waiting_for_data,
+            eta_seconds: None,
         };
         let mut torrents = vec![
             torrent("g", TorrentState::Seeding, false, 1000),

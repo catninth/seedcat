@@ -88,7 +88,7 @@ mod tests {
     }
 
     fn listed(torrent: TorrentSummary) -> Listed {
-        Listed { torrent, waiting_for_data: false }
+        Listed { torrent, waiting_for_data: false, eta_seconds: None }
     }
 
     #[test]

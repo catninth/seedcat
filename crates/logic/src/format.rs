@@ -79,6 +79,17 @@ pub fn duration(total: u64) -> String {
     }
 }
 
+pub fn remaining(seconds: u64) -> String {
+    let step = match seconds {
+        ..60 => 1,
+        60..600 => 10,
+        600..3600 => 60,
+        3600..36_000 => 300,
+        _ => 3600,
+    };
+    duration(seconds.next_multiple_of(step))
+}
+
 fn local(epoch_seconds: i64) -> OffsetDateTime {
     let moment = OffsetDateTime::from_unix_timestamp(epoch_seconds).unwrap_or(OffsetDateTime::UNIX_EPOCH);
     moment.to_offset(UtcOffset::local_offset_at(moment).unwrap_or(UtcOffset::UTC))
@@ -159,6 +170,11 @@ mod tests {
         assert_eq!(duration(60), "1 p");
         assert_eq!(duration(86_400 + 3600), "1 nap 1 ó");
         assert_eq!(duration(3600 * 5), "5 ó");
+    }
+
+    #[test]
+    fn a_longer_remaining_time_is_rounded_up_to_a_larger_step() {
+        assert_eq!([0, 59, 61, 601, 3601, 36_001, 90_001].map(remaining), ["0 mp", "59 mp", "1 p 10 mp", "11 p", "1 ó 5 p", "11 ó", "1 nap 2 ó"]);
     }
 
     #[test]

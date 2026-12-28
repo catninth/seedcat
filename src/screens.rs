@@ -43,7 +43,6 @@ fn torrent(number: u64, name: &str, state: TorrentState, percent: u64) -> Torren
         upload_rate: if state == TorrentState::Seeding { number * 400 * 1024 } else { 0 },
         downloaded_bytes: total / 100 * percent,
         uploaded_bytes: total / 3 * number,
-        eta_seconds: (state == TorrentState::Downloading).then_some(1_234 * number),
         seeding_seconds: if done { 40_000 * number } else { 0 },
         priority: TorrentPriority::Normal,
         queue_position: (!done).then_some(number),

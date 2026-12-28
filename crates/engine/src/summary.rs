@@ -38,7 +38,6 @@ pub fn summarize(observation: &Observation) -> TorrentSummary {
         upload_rate: if status.paused { 0 } else { bytes(status.upload_rate.into()) },
         downloaded_bytes: bytes(status.downloaded_bytes),
         uploaded_bytes: bytes(status.uploaded_bytes),
-        eta_seconds: (state == TorrentState::Downloading && download_rate > 0).then(|| wanted_bytes.saturating_sub(completed_bytes).div_ceil(download_rate)),
         seeding_seconds: bytes(status.seeding_seconds),
         priority: preferences.priority,
         queue_position: *queue_position,

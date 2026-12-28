@@ -100,7 +100,6 @@ pub struct TorrentSummary {
     pub upload_rate: u64,
     pub downloaded_bytes: u64,
     pub uploaded_bytes: u64,
-    pub eta_seconds: Option<u64>,
     pub seeding_seconds: u64,
     pub priority: TorrentPriority,
     pub queue_position: Option<u64>,

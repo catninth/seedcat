@@ -5,11 +5,46 @@ use model::{TorrentId, TorrentState, TorrentSummary, TorrentUpdate};
 use crate::status::Listed;
 
 pub const DATA_PAUSE_MS: i64 = 10_000;
+const RATE_MEMORY_MS: f64 = 30_000.0;
+
+struct Download {
+    last_data: Option<i64>,
+    measured_at: i64,
+    weighted_rate: f64,
+    weight: f64,
+}
+
+impl Download {
+    fn new(now: i64) -> Self {
+        Self { last_data: None, measured_at: now, weighted_rate: 0.0, weight: 0.0 }
+    }
+
+    fn measure(&mut self, rate: u64, now: i64) {
+        let kept = (-((now - self.measured_at).max(0) as f64) / RATE_MEMORY_MS).exp();
+        self.weighted_rate = self.weighted_rate * kept + rate as f64 * (1.0 - kept);
+        self.weight = self.weight * kept + 1.0 - kept;
+        self.measured_at = now;
+        if rate > 0 {
+            self.last_data = Some(now);
+        }
+        if self.waits(now) {
+            (self.weighted_rate, self.weight) = (0.0, 0.0);
+        }
+    }
+
+    fn waits(&self, now: i64) -> bool {
+        self.last_data.is_none_or(|last| now - last >= DATA_PAUSE_MS)
+    }
+
+    fn eta_seconds(&self, missing_bytes: u64) -> Option<u64> {
+        (self.weighted_rate > 0.0).then(|| (missing_bytes as f64 * self.weight / self.weighted_rate).round() as u64)
+    }
+}
 
 #[derive(Default)]
 pub struct Listing {
     torrents: Vec<Listed>,
-    last_data: HashMap<TorrentId, i64>,
+    downloads: HashMap<TorrentId, Download>,
 }
 
 impl Listing {
@@ -25,26 +60,29 @@ impl Listing {
     pub fn apply(&mut self, update: TorrentUpdate, now: i64) {
         update.changed.into_iter().for_each(|torrent| self.put(torrent));
         self.torrents.retain(|torrent| !update.removed.contains(&torrent.id));
-        self.last_data.retain(|id, _| !update.removed.contains(id));
+        self.downloads.retain(|id, _| !update.removed.contains(id));
         self.refresh(now);
     }
 
     fn put(&mut self, torrent: TorrentSummary) {
         match self.torrents.iter_mut().find(|listed| listed.id == torrent.id) {
             Some(listed) => listed.torrent = torrent,
-            None => self.torrents.push(Listed { torrent, waiting_for_data: false }),
+            None => self.torrents.push(Listed { torrent, waiting_for_data: false, eta_seconds: None }),
         }
     }
 
     pub fn refresh(&mut self, now: i64) {
         for listed in &mut self.torrents {
-            let downloading = listed.torrent.state == TorrentState::Downloading;
-            if !downloading {
-                self.last_data.remove(&listed.torrent.id);
-            } else if listed.torrent.download_rate > 0 {
-                self.last_data.insert(listed.torrent.id.clone(), now);
+            let torrent = &listed.torrent;
+            if torrent.state != TorrentState::Downloading {
+                self.downloads.remove(&torrent.id);
+                (listed.waiting_for_data, listed.eta_seconds) = (false, None);
+                continue;
             }
-            listed.waiting_for_data = downloading && self.last_data.get(&listed.torrent.id).is_none_or(|last| now - last >= DATA_PAUSE_MS);
+            let download = self.downloads.entry(torrent.id.clone()).or_insert_with(|| Download::new(now));
+            download.measure(torrent.download_rate, now);
+            listed.eta_seconds = download.eta_seconds(torrent.wanted_bytes.saturating_sub(torrent.completed_bytes));
+            listed.waiting_for_data = download.waits(now);
         }
     }
 
@@ -88,6 +126,37 @@ mod tests {
         assert!(!waiting(&mut listing, 100, TorrentState::Downloading, 0));
         assert!(!waiting(&mut listing, 0, TorrentState::Queued, 0));
         assert!(waiting(&mut listing, 0, TorrentState::Downloading, 1000));
+    }
+
+    fn etas(rates: impl IntoIterator<Item = u64>) -> Vec<Option<u64>> {
+        let mut listing = Listing::default();
+        let torrent = |download_rate| TorrentSummary { wanted_bytes: 1_000_000, completed_bytes: 0, download_rate, ..samples::torrent() };
+        let eta = |(second, rate): (i64, u64)| {
+            listing.apply(update(vec![torrent(rate)], Vec::new()), second * 1000);
+            listing.torrents()[0].eta_seconds
+        };
+        (0..).zip(rates).map(eta).collect()
+    }
+
+    #[test]
+    fn the_remaining_time_barely_moves_while_the_rate_swings() {
+        let shown = etas((0..120).map(|second| if second % 2 == 0 { 500 } else { 1500 }));
+        assert_eq!((shown[0], shown[1]), (None, Some(667)));
+        assert!(shown[60..].iter().flatten().all(|eta| (980..=1020).contains(eta)), "{shown:?}");
+    }
+
+    #[test]
+    fn the_remaining_time_follows_a_lasting_change_within_a_minute() {
+        let shown = etas((0..180).map(|second| if second < 120 { 1000 } else { 500 }));
+        assert_eq!(shown[119], Some(1000));
+        assert!(shown[179].is_some_and(|eta| (1700..=2000).contains(&eta)), "{:?}", shown[179]);
+    }
+
+    #[test]
+    fn a_stalled_download_has_no_remaining_time_and_forgets_its_old_rate() {
+        let shown = etas((0..40).map(|second| if second < 20 { 1000 } else if second < 35 { 0 } else { 100 }));
+        assert!(shown[28].is_some());
+        assert_eq!((shown[29], shown[34], shown[35]), (None, None, Some(10_000)));
     }
 
     #[test]

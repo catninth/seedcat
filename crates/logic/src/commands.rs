@@ -77,7 +77,7 @@ mod tests {
         let mut torrent = samples::torrent();
         torrent.id = id.into();
         change(&mut torrent);
-        Listed { torrent, waiting_for_data: false }
+        Listed { torrent, waiting_for_data: false, eta_seconds: None }
     }
 
     fn allowed(action: Action, state: TorrentState, forced: bool) -> bool {

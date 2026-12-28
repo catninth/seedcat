@@ -8,6 +8,7 @@ use crate::format::percent;
 pub struct Listed {
     pub torrent: TorrentSummary,
     pub waiting_for_data: bool,
+    pub eta_seconds: Option<u64>,
 }
 
 impl Deref for Listed {
@@ -114,7 +115,7 @@ mod tests {
     fn listed(change: impl FnOnce(&mut TorrentSummary)) -> Listed {
         let mut torrent = samples::torrent();
         change(&mut torrent);
-        Listed { torrent, waiting_for_data: false }
+        Listed { torrent, waiting_for_data: false, eta_seconds: None }
     }
 
     fn text(state: TorrentState, completed: u64, forced: bool) -> String {
