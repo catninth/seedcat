@@ -88,8 +88,6 @@ pub fn view(app: &App, frame: &Frame) -> View {
     let spare = if layout.column_widths.contains_key(NAME) { 0.0 } else { width - smallest };
     let widths: Vec<_> = columns.iter().map(|column| stored(column) + if column.id == NAME { spare } else { 0.0 }).collect();
     let name_width = widths[0];
-    let lock_place = scroll.x + scroll.viewport.width - EDGE_WIDTH;
-    let covers_cells = lock_place < smallest - EDGE_WIDTH;
     let rows = app.shown.rows.len();
     let selected = app.selected_ids().len();
 
@@ -141,10 +139,6 @@ pub fn view(app: &App, frame: &Frame) -> View {
             .on_context(|app, _, point| app.open_menu(TorrentMenu::Actions, point))
             .child(row().width(EDGE_WIDTH).edges(14.0, 0.0, 0.0, 0.0).child(check))
             .children(cells)
-            .children(torrent.private.then(|| {
-                let lock = row().centered().width(EDGE_WIDTH).inset(Some(lock_place), Some(0.0), None, Some(1.0)).child(labelled_icon(icons::LOCK, 14.0, "Privát torrent").muted());
-                lock.when(covers_cells, |lock| lock.background(if chosen { Tint::Selected } else { Tint::Surface }))
-            }))
     };
 
     let page_rows = (((scroll.viewport.height - HEADER_HEIGHT) / ROW_HEIGHT) as usize).max(1);
@@ -193,7 +187,7 @@ fn menu_position(app: &App, context: &Context, scrolled: f32) -> Point {
 fn cell(column: &Column<Listed>, torrent: &Listed) -> View {
     let full = (column.text)(torrent);
     let moment = match column.id {
-        NAME => return text(full).size(14.0).weight(600).shrink(),
+        NAME => return name_cell(full, torrent.private),
         "status" => return status_cell(torrent),
         "down" => return text(full).tint(Tint::Down).shrink(),
         "up" => return text(full).tint(Tint::Up).shrink(),
@@ -205,6 +199,11 @@ fn cell(column: &Column<Listed>, torrent: &Listed) -> View {
         Some(moment) => text(short_date(moment)).tooltip(full).shrink(),
         None => text(full).shrink(),
     }
+}
+
+fn name_cell(name: String, private: bool) -> View {
+    let lock = private.then(|| labelled_icon(icons::LOCK, 14.0, "Privát torrent").muted());
+    row().grow().gap(8.0).child(text(name).size(14.0).weight(600).grow().shrink()).children(lock)
 }
 
 fn status_cell(torrent: &Listed) -> View {

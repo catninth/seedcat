@@ -259,16 +259,19 @@ fn dragging_a_header_edge_moves_only_that_edge() {
 }
 
 #[test]
-fn locks_stay_at_the_end_of_the_visible_row() {
+fn locks_line_up_at_the_end_of_the_name_column() {
     let named = |number, name: &str| TorrentSummary { private: true, ..torrent(number, name, TorrentState::Seeding, 100) };
-    let mut screen = Screen::new(settings(), vec![named(1, "Rövid"), named(2, &"Hosszú minta ".repeat(20))], Size { width: 1000.0, height: 900.0 });
+    let long = "Hosszú minta ".repeat(20);
+    let shown = |torrents| Screen::new(settings(), torrents, Size { width: 1440.0, height: 900.0 });
     let place = |screen: &Screen| screen.ui.place_of("Privát torrent").unwrap();
+    let alone = place(&shown(vec![named(1, "Rövid")]));
+    let mut screen = shown(vec![named(1, "Rövid"), named(2, &long), named(3, "Közepes minta")]);
     let before = place(&screen);
-    assert!((980.0 - before.x - before.width / 2.0).abs() < 1.0);
-    let edge = screen.ui.place_of("Méret").unwrap().right() + 5.0;
-    screen.drag(Point { x: edge, y: 80.0 }, 200.0);
-    assert!(screen.ui.place_of("Méret").unwrap().right() > edge + 190.0);
-    assert_eq!(place(&screen), before);
+    assert_eq!((before.x, before.width), (alone.x, alone.width));
+    let next_column = screen.ui.place_of("Állapot").unwrap().x;
+    assert!((0.0..=16.0).contains(&(next_column - before.right())), "{next_column} {before:?}");
+    screen.drag(Point { x: before.right() + 4.0, y: 80.0 }, 120.0);
+    assert!((place(&screen).x - before.x - 120.0).abs() < 1.5);
     screen.picture("locks");
 }
 

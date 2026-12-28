@@ -27,7 +27,7 @@ A nézettől független működés a `crates/logic`-ban van, a kirajzolás a `sr
 - A hátralévő idő az elmúlt nagyjából fél perc átlagsebességéből készül, és minél hosszabb, annál nagyobb lépésekre kerekít felfelé. Adatra váró letöltésnél üres. A letöltés oszlopa a pillanatnyi sebességet mutatja.
 - Bármelyik oszlop szerint rendezhető, mindkét irányban. Alapból név szerint.
 - Az oszlopok szélessége a fejléc szélének húzásával állítható: a húzott szél követi az egeret, a többi oszlop szélessége nem változik. Dupla kattintásra visszaáll az eredeti. A név kitölti a maradék helyet, amíg nincs átméretezve semmi. A név kivételével mindegyik oszlop elrejthető. A szélesség, a láthatóság és a rendezés megmarad.
-- Látszik, hogy a torrent privát-e: a lakat a látható sor végén, minden sorban ugyanott van, vízszintes görgetésnél is.
+- Látszik, hogy a torrent privát-e: a lakat a név oszlopának jobb szélén, minden sorban ugyanott van, és az oszlop átméretezésekor vele mozog. A hosszú név a lakat előtt rövidül.
 - Kijelölés: egy, több, tartomány, mind, semmi, egérrel és billentyűzettel (`row_selection`).
 - Dupla kattintás megnyitja a torrent mappáját.
 
