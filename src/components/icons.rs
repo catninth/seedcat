@@ -9,7 +9,6 @@ pub const PRIORITY: &str = "M5 21V4h13l-3 4.5 3 4.5H5";
 pub const REORDER: &str = "M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4";
 pub const LIMIT: &str = "M4 18a9 9 0 1 1 16 0M12 14l4-5";
 pub const TRASH: &str = "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6";
-pub const MORE: &str = "M5 11.4a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2M12 11.4a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2M19 11.4a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2";
 pub const EXPAND: &str = "M9 6l6 6-6 6";
 pub const CHECK: &str = "M5 12.5l4.5 4.5L19 7.5";
 pub const CLOSE: &str = "M6 6l12 12M18 6L6 18";

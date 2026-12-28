@@ -23,7 +23,6 @@ pub fn view(app: &App, frame: &Frame, narrow: bool) -> View {
         tool(icons::REORDER, "Mozgatás a sorban", "Sorrend", app.can(Action::MoveInQueue)).on_click(menu(TorrentMenu::Queue)),
         tool(icons::LIMIT, "Sebességkorlát", "Korlát", !none).on_click(|app, _| app.question(TorrentQuestion::Limits)),
         tool(icons::TRASH, "Eltávolítás a listából", "Eltávolítás", !none).tooltip("Eltávolítás a listából (Del)").on_click(|app, _| app.question(TorrentQuestion::Remove { trash_data: false })),
-        tool(icons::MORE, "További műveletek", "", !none).tooltip("További műveletek (Shift+F10)").on_click(menu(TorrentMenu::Actions)),
     ];
     let toggle = || icon_button(icons::MENU, 18.0, "Szűrők és eszközök").on_click(|app, _| app.sidebar_open = !app.sidebar_open);
     let toolbar = row().wrap().gap(4.0).shrink().role(Role::Toolbar).label("A kijelölt torrentek műveletei").children(tools);
