@@ -164,7 +164,10 @@ fn import_without_skipped_files(client: &Client, content: &Content) {
 fn wait_until_complete(client: &Client, content: &Content) {
     wait_for("minden kért darab megvan", || {
         let torrent = client.summary(&content.id());
-        (torrent.state == TorrentState::Paused && torrent.wanted_bytes > 0 && torrent.completed_bytes == torrent.wanted_bytes).then_some(())
+        let is_complete = torrent.state == TorrentState::Paused && torrent.wanted_bytes > 0 && torrent.completed_bytes == torrent.wanted_bytes;
+        let files = client.engine.details(content.id()).unwrap().files;
+        let is_verified = files.iter().filter(|file| file.priority != FilePriority::Skip).all(|file| file.completed_bytes == file.size_bytes);
+        (is_complete && is_verified).then_some(())
     });
 }
 
