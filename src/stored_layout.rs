@@ -27,12 +27,12 @@ pub struct Layout {
     pub details_tab: DetailTab,
     pub column_widths: BTreeMap<String, f32>,
     pub visible_columns: BTreeMap<String, bool>,
-    pub sort: Sort,
+    pub torrent_sort: Sort,
 }
 
 impl Default for Layout {
     fn default() -> Self {
-        Self { details_open: true, details_height: 290.0, details_tab: DetailTab::Files, column_widths: BTreeMap::new(), visible_columns: BTreeMap::new(), sort: default_torrent_sort() }
+        Self { details_open: true, details_height: 290.0, details_tab: DetailTab::Files, column_widths: BTreeMap::new(), visible_columns: BTreeMap::new(), torrent_sort: default_torrent_sort() }
     }
 }
 
@@ -53,8 +53,8 @@ impl StoredLayout {
     pub fn load(data_dir: &std::path::Path) -> Self {
         let path = data_dir.join(FILE_NAME);
         let mut layout: Layout = fs::read(&path).ok().and_then(|content| serde_json::from_slice(&content).ok()).unwrap_or_default();
-        if TORRENT_COLUMNS.iter().all(|column| column.id != layout.sort.column) {
-            layout.sort = default_torrent_sort();
+        if TORRENT_COLUMNS.iter().all(|column| column.id != layout.torrent_sort.column) {
+            layout.torrent_sort = default_torrent_sort();
         }
         Self { saved: layout.clone(), layout, path }
     }
@@ -93,7 +93,7 @@ mod tests {
             StoredLayout::load(folder.path()).layout
         };
         assert_eq!(load("{"), Layout::default());
-        assert_eq!(load(r#"{"sort":{"column":"regi","descending":true}}"#), Layout::default());
+        assert_eq!(load(r#"{"torrentSort":{"column":"regi","descending":true}}"#), Layout::default());
     }
 
     #[test]

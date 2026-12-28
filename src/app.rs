@@ -4,13 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use logic::columns::TORRENT_COLUMNS;
+use logic::columns::sort_torrents;
 use logic::commands::{Action, eligible};
 use logic::filters::{Counts, LabelFilter, StatusFilter, count, filter};
 use logic::listing::Listing;
 use logic::rate_history::{RateHistory, RateSample};
 use logic::row_selection::RowSelection;
-use logic::sort_rows::sort_rows;
 use logic::status::Listed;
 use model::{FilePriority, SessionStats, Settings, TorrentId, TorrentSource, TorrentSummary, TorrentUpdate};
 use ui::{Context, Delegate, Frame, Node, Palette, Point, Sender, Theme, WindowCommand};
@@ -280,10 +279,7 @@ impl App {
             self.label = LabelFilter::All;
         }
         let mut rows: Vec<Listed> = filter(torrents, self.status, &self.label, &self.search).into_iter().cloned().collect();
-        let sort = &self.stored.layout.sort;
-        if let Some(column) = TORRENT_COLUMNS.iter().find(|column| column.id == sort.column) {
-            sort_rows(&mut rows, column.sort_value, sort.descending);
-        }
+        sort_torrents(&mut rows, &self.stored.layout.torrent_sort);
         let ids = rows.iter().map(|torrent| torrent.id.clone()).collect();
         self.shown = Shown { rows, ids, counts, labels, missing: eligible(Action::MissingFiles, torrents) };
         self.follow_selection();

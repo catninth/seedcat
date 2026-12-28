@@ -67,7 +67,7 @@ impl App {
     }
 
     fn sort_torrents(&mut self, column: &str) {
-        let sort = &mut self.stored.layout.sort;
+        let sort = &mut self.stored.layout.torrent_sort;
         *sort = Sort::toggled(Some(sort), column);
         self.refresh();
     }
@@ -95,7 +95,7 @@ pub fn view(app: &App, frame: &Frame) -> View {
 
     let headers = columns.iter().zip(&widths).map(|(column, width)| {
         let (id, width) = (column.id, *width);
-        let direction = (layout.sort.column == id).then_some(layout.sort.descending);
+        let direction = (layout.torrent_sort.column == id).then_some(layout.torrent_sort.descending);
         let title = sort_header(column.header, look(id).at_end, direction, move |app, _| app.sort_torrents(id)).grow();
         let handle = row().width(HANDLE_WIDTH).justify(Justify::End).inset(None, Some(0.0), Some(0.0), Some(0.0)).cursor(Cursor::ResizeHorizontal).child(row().width(1.0).height(18.0).line_right());
         let handle = handle.on_drag(move |app: &mut App, _, drag| {

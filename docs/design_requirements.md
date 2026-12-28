@@ -23,7 +23,8 @@ A nézettől független működés a `crates/logic`-ban van, a kirajzolás a `sr
 
 - Több száz torrentet is akadás nélkül kezel, másodpercenkénti frissítéssel.
 - Oszlopok (`TORRENT_COLUMNS`): név, állapot, méret, letöltés, feltöltés, hátralévő idő, arány, sorhely, seedek, peerek, címkék, prioritás, hozzáadva. Alapból rejtve: elkészült, feltöltve, seedidő, célmappa.
-- Bármelyik oszlop szerint rendezhető, mindkét irányban. Alapból a legújabb van elöl.
+- A lista két csoportból áll: felül az éppen letöltés alatt lévők (Letöltés, Adatra vár, Fájllista lekérése), alattuk minden más. Az oszlop szerinti rendezés mindkét csoporton belül érvényes, a csoportok sorrendjén nem változtat.
+- Bármelyik oszlop szerint rendezhető, mindkét irányban. Alapból név szerint.
 - Az oszlopok szélessége a fejléc szélének húzásával állítható: a húzott szél követi az egeret, a többi oszlop szélessége nem változik. Dupla kattintásra visszaáll az eredeti. A név kitölti a maradék helyet, amíg nincs átméretezve semmi. A név kivételével mindegyik oszlop elrejthető. A szélesség, a láthatóság és a rendezés megmarad.
 - Látszik, hogy a torrent privát-e: a lakat a látható sor végén, minden sorban ugyanott van, vízszintes görgetésnél is.
 - Kijelölés: egy, több, tartomány, mind, semmi, egérrel és billentyűzettel (`row_selection`).

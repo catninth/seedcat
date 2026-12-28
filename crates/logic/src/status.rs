@@ -55,6 +55,10 @@ impl Status {
     }
 }
 
+pub fn is_downloading(torrent: &Listed) -> bool {
+    matches!(status(torrent), Status::Downloading | Status::WaitingForData | Status::FetchingMetadata)
+}
+
 pub fn is_complete(torrent: &TorrentSummary) -> bool {
     torrent.wanted_bytes > 0 && torrent.completed_bytes >= torrent.wanted_bytes
 }

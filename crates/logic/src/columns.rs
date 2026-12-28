@@ -2,8 +2,8 @@ use model::{FilePriority, ImportItem, Peer, TorrentPriority, Tracker, TrackerSta
 
 use crate::format::{MISSING, bytes, date, duration, percent, rate, ratio};
 use crate::import_selection::item_notice;
-use crate::sort_rows::{Sort, SortValue};
-use crate::status::{self, Listed, status_sort_value, status_text, unfinished_percent};
+use crate::sort_rows::{Sort, SortValue, sort_rows};
+use crate::status::{self, Listed, is_downloading, status_sort_value, status_text, unfinished_percent};
 
 pub struct Column<Row> {
     pub id: &'static str,
@@ -46,7 +46,14 @@ fn or_missing<T: ToString>(value: Option<T>) -> String {
 }
 
 pub fn default_torrent_sort() -> Sort {
-    Sort { column: "added".to_owned(), descending: true }
+    Sort { column: "name".to_owned(), descending: false }
+}
+
+pub fn sort_torrents(torrents: &mut Vec<Listed>, sort: &Sort) {
+    if let Some(column) = TORRENT_COLUMNS.iter().find(|column| column.id == sort.column) {
+        sort_rows(torrents, column.sort_value, sort.descending);
+    }
+    torrents.sort_by_key(|torrent| !is_downloading(torrent));
 }
 
 const fn column<Row>(id: &'static str, header: &'static str, sort_value: fn(&Row) -> SortValue, text: fn(&Row) -> String) -> Column<Row> {
@@ -104,3 +111,40 @@ pub const IMPORT_COLUMNS: [Column<ImportItem>; 4] = [
     column("folder", "Mappa", |item| item.save_path.to_string_lossy().into_owned().into(), |item| item.save_path.to_string_lossy().into_owned()),
     column("notice", "Megjegyzés", |item| item_notice(item).unwrap_or_default().into(), |item| item_notice(item).unwrap_or_else(|| "Rendben".to_owned())),
 ];
+
+#[cfg(test)]
+mod tests {
+    use model::{TorrentState, TorrentSummary};
+
+    use super::*;
+    use crate::samples;
+
+    fn order(sort: &Sort) -> String {
+        let torrent = |name: &str, state, waiting_for_data, completed_bytes| Listed {
+            torrent: TorrentSummary { name: name.into(), state, completed_bytes, ..samples::torrent() },
+            waiting_for_data,
+        };
+        let mut torrents = vec![
+            torrent("g", TorrentState::Seeding, false, 1000),
+            torrent("f", TorrentState::Downloading, false, 400),
+            torrent("e", TorrentState::Queued, false, 0),
+            torrent("d", TorrentState::FetchingMetadata, false, 0),
+            torrent("c", TorrentState::Paused, false, 400),
+            torrent("b", TorrentState::Downloading, true, 900),
+            torrent("a", TorrentState::Seeding, false, 1000),
+        ];
+        sort_torrents(&mut torrents, sort);
+        torrents.iter().map(|torrent| torrent.name.as_str()).collect()
+    }
+
+    #[test]
+    fn active_downloads_come_first_and_both_groups_follow_the_name() {
+        assert_eq!(order(&default_torrent_sort()), "bdfaceg");
+    }
+
+    #[test]
+    fn another_order_applies_inside_the_two_groups() {
+        assert_eq!(order(&Sort { column: "name".into(), descending: true }), "fdbgeca");
+        assert_eq!(order(&Sort { column: "completed".into(), descending: false }), "fdbgeca");
+    }
+}
