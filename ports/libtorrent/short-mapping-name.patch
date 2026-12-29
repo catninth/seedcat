@@ -1,0 +1,21 @@
+--- a/src/upnp.cpp
++++ b/src/upnp.cpp
+@@ -796,6 +796,9 @@
+ 	error_code ec;
+ 	std::string local_endpoint = print_address(c.socket().local_endpoint(ec).address());
+ 
++	std::string const& user_agent = m_settings.get_str(settings_pack::user_agent);
++	std::string const description = user_agent.substr(0, user_agent.find('/'));
++
+ 	char soap[1024];
+ 	std::snprintf(soap, sizeof(soap), "<?xml version=\"1.0\"?>\n"
+ 		"<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" "
+@@ -815,7 +818,7 @@
+ 		, d.mapping[i].local_ep.port()
+ 		, local_endpoint.c_str()
+ 		, m_settings.get_bool(settings_pack::anonymous_mode)
+-			? "" : m_settings.get_str(settings_pack::user_agent).c_str()
++			? "" : description.c_str()
+ 		, lease_duration(d), soap_action);
+ 
+ 	post(d, soap, soap_action);

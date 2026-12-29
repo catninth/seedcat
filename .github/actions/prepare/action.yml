@@ -15,8 +15,8 @@ runs:
           vcpkg_installed/x64-windows-static-release/include
           vcpkg_installed/x64-windows-static-release/lib
           vcpkg_installed/x64-windows-static-release/share/LibtorrentRasterbar
-          vcpkg_installed/x64-windows-static-release/seedcat_manifest.json
-        key: libtorrent-${{ hashFiles('vcpkg.json') }}
+          vcpkg_installed/x64-windows-static-release/seedcat_recipe.txt
+        key: libtorrent-${{ hashFiles('vcpkg.json', 'ports/**') }}
     - name: Fetch the pinned vcpkg ports
       if: steps.libtorrent.outputs.cache-hit != 'true'
       shell: pwsh
@@ -37,6 +37,6 @@ runs:
           vcpkg_installed/x64-windows-static-release/include
           vcpkg_installed/x64-windows-static-release/lib
           vcpkg_installed/x64-windows-static-release/share/LibtorrentRasterbar
-          vcpkg_installed/x64-windows-static-release/seedcat_manifest.json
-        key: libtorrent-${{ hashFiles('vcpkg.json') }}
+          vcpkg_installed/x64-windows-static-release/seedcat_recipe.txt
+        key: libtorrent-${{ hashFiles('vcpkg.json', 'ports/**') }}
     - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6

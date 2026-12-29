@@ -37,6 +37,7 @@ fn main() {
     println!("cargo::rerun-if-changed=src/bridge.rs");
     println!("cargo::rerun-if-changed=cpp");
     println!("cargo::rerun-if-changed={}", root.join("vcpkg.json").display());
+    println!("cargo::rerun-if-changed={}", root.join("ports").display());
     println!("cargo::rerun-if-changed={}", installed.join("lib").display());
 }
 
@@ -58,23 +59,32 @@ fn library_definitions(installed: &Path) -> Vec<(String, Option<String>)> {
     definitions
 }
 
+fn library_recipe(root: &Path, port: &Path) -> Vec<u8> {
+    let mut files: Vec<_> = port.read_dir().expect("a libtorrent receptje nem olvasható").map(|entry| entry.unwrap().path()).collect();
+    files.sort();
+    files.insert(0, root.join("vcpkg.json"));
+    files.iter().flat_map(|file| fs::read(file).expect("a libtorrent receptje nem olvasható")).collect()
+}
+
 fn install_libtorrent(root: &Path) -> PathBuf {
     let install_root = root.join("vcpkg_installed");
     let installed = install_root.join(TRIPLET);
-    let stamp = installed.join("seedcat_manifest.json");
-    let manifest = fs::read(root.join("vcpkg.json")).expect("a vcpkg.json nem olvasható");
-    if fs::read(&stamp).is_ok_and(|built| built == manifest) {
+    let stamp = installed.join("seedcat_recipe.txt");
+    let ports = root.join("ports");
+    let recipe = library_recipe(root, &ports.join("libtorrent"));
+    if fs::read(&stamp).is_ok_and(|built| built == recipe) {
         return installed;
     }
     let status = Command::new(find_vcpkg())
         .args(["install", "--no-print-usage", "--clean-after-build", "--triplet", TRIPLET, "--host-triplet", TRIPLET])
         .arg(format!("--x-manifest-root={}", root.display()))
         .arg(format!("--x-install-root={}", install_root.display()))
+        .arg(format!("--overlay-ports={}", ports.display()))
         .current_dir(root)
         .status()
         .expect("a vcpkg nem indult el");
     assert!(status.success(), "a libtorrent fordítása nem sikerült");
-    fs::write(stamp, manifest).expect("a libtorrent mappája nem írható");
+    fs::write(stamp, recipe).expect("a libtorrent mappája nem írható");
     installed
 }
 

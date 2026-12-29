@@ -19,8 +19,9 @@
 - **Sorhely** csak várakozó vagy futó letöltésnek van. A szünetelő és a hibás torrentnek a felületen nincs, de az eredeti helyét a libtorrent sora és az adatbázis megőrzi, újraellenőrzéskor is. Az aktív letöltések számába egyik sem számít bele.
 - **Sorlimitek:** a libtorrent `active_seeds`, `active_limit` és `active_tracker_limit` értéke együtt állítandó, különben sok seed mellett egy részük csendben nem fut.
 
-- **A libtorrent csak egyszer fordul:** a `vcpkg_installed` mappában a `seedcat_manifest.json` jelzi, melyik `vcpkg.json` alapján készült. Amíg egyezik, a build nem indít vcpkg-t. A GitHub ugyanezt a mappát őrzi meg a futások között.
+- **A libtorrent csak egyszer fordul:** a `vcpkg_installed` mappában a `seedcat_recipe.txt` jelzi, melyik `vcpkg.json` és `ports/` tartalom alapján készült. Amíg egyezik, a build nem indít vcpkg-t. A GitHub ugyanezt a mappát őrzi meg a futások között.
 - **vcpkg `builtin-baseline` rögzítve**, mert a Visual Studio beépített alapja csak a libtorrent 2.0.11-et ismeri.
+- **Saját libtorrent-recept (`ports/libtorrent`):** a rögzített vcpkg-recept másolata egyetlen eltéréssel, a `short-mapping-name.patch` fájllal. A libtorrent a routeren a teljes `user_agent` értéket írja a portnyitás nevének, külön beállítása nincs. A javítás csak a perjel előtti részt küldi, így a routeren „SeedCat” látszik, a trackerek pedig továbbra is a verziót tartalmazó nevet kapják. A `builtin-baseline` emelésekor a receptet is frissíteni kell.
 - **A híd a libtorrent saját fordítási beállításaival készül**, a vcpkg által telepített CMake-fájlból kiolvasva. Eltérő `TORRENT_ABI_VERSION` mellett a közös típusok memóriakiosztása más, és a híd hibajelzés nélkül rossz értékeket olvas (például a trackerek állapotánál).
 - **Statikus futtatókörnyezet (`crt-static`)**, így nem kell külön VC++ csomag.
 - **Hiányzó vagy megváltozott adatnál** a torrent hibába kerül, nem tölt újra, és a jó resume-fájlt nem írja felül.

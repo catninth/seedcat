@@ -44,7 +44,7 @@ Fejlesztői vagy `--data-dir` kapcsolóval indított példány nem módosítja a
 
 ### A motor fordítása
 
-A libtorrentet és függőségeit az első Rust-fordítás tölti le és fordítja le a `vcpkg.json` alapján. Internet kell hozzá, 8–10 percig tart, és kb. 1 GB helyet foglal a `vcpkg_installed` mappában. A későbbi fordítások ezt használják.
+A libtorrentet és függőségeit az első Rust-fordítás tölti le és fordítja le a `vcpkg.json` és a `ports/` mappa alapján. Internet kell hozzá, 8–10 percig tart, és kb. 1 GB helyet foglal a `vcpkg_installed` mappában. A későbbi fordítások ezt használják.
 
 A `cargo` parancsokat a tárolón belülről kell indítani, mert a statikus futtatókörnyezetet a `.cargo/config.toml` kapcsolja be.
 
