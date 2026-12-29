@@ -162,7 +162,7 @@ A szakaszok és mezőik a `settings_fields`-ben vannak, a varázsló ugyanezeket
 | Megjelenés és indulás | téma (rendszer, világos, sötét), színtéma, indulás a Windowszal, bezáráskor a tálcán marad |
 | Mappák | letöltések mappája, külön mappa a félkész letöltéseknek, szabad hely |
 | Sebesség és időzítés | letöltési és feltöltési korlát; más korlát megadott időben, napokra |
-| Hálózat | port, véletlen port, port megnyitása a routeren (a bejegyzés neve ott „SeedCat”, verziószám nélkül), titkosítás; DHT, PEX, LSD a nyilvános torrentekhez |
+| Hálózat | port, véletlen port, port megnyitása a routeren (a bejegyzések neve ott „SeedCat (TCP)” és „SeedCat (UDP)”, verziószám nélkül), titkosítás; DHT, PEX, LSD a nyilvános torrentekhez |
 | Sor és seedcél | egyszerre futó letöltések és seedek száma; leállás aránynál vagy idő után |
 | Társítás | `.torrent` fájlok és magnet linkek megnyitása ezzel a programmal |
 
