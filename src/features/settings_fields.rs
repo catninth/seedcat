@@ -122,8 +122,8 @@ fn folders(app: &App, form: &SettingsForm) -> View {
 
 fn speed(form: &SettingsForm) -> View {
     let limits = pair()
-        .child(number(form, NumberField::DownloadLimit, "Letöltési korlát, MB/s", NO_LIMIT))
-        .child(number(form, NumberField::UploadLimit, "Feltöltési korlát, MB/s", NO_LIMIT));
+        .child(number(form, NumberField::DownloadLimit, "Letöltési korlát, KB/s", NO_LIMIT))
+        .child(number(form, NumberField::UploadLimit, "Feltöltési korlát, KB/s", NO_LIMIT));
     let scheduled = switch("Más korlát megadott időben", "Például munkaidőben kevesebbet használ.", form.settings.schedule.is_some(), |form, scheduled| {
         form.drafts.discard(&[NumberField::ScheduledDownloadLimit, NumberField::ScheduledUploadLimit]);
         form.clocks = [None, None];
@@ -151,8 +151,8 @@ fn schedule_fields(form: &SettingsForm, schedule: &SpeedSchedule) -> View {
         choice(schedule.iso_weekdays.contains(&day), cell).label(name).on_click(change(move |form| form.settings.schedule.iter_mut().for_each(|schedule| toggle_weekday(schedule, day))))
     });
     let limits = pair()
-        .child(number(form, NumberField::ScheduledDownloadLimit, "Letöltés ekkor, MB/s", NO_LIMIT))
-        .child(number(form, NumberField::ScheduledUploadLimit, "Feltöltés ekkor, MB/s", NO_LIMIT));
+        .child(number(form, NumberField::ScheduledDownloadLimit, "Letöltés ekkor, KB/s", NO_LIMIT))
+        .child(number(form, NumberField::ScheduledUploadLimit, "Feltöltés ekkor, KB/s", NO_LIMIT));
     column()
         .gap(14.0)
         .padding(16.0, 16.0)

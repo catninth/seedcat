@@ -15,7 +15,7 @@ use crate::program::Program;
 
 type LimitOf = fn(&TorrentSummary) -> Option<u64>;
 
-const LIMITS: [(&str, LimitOf); 2] = [("Letöltés, MB/s", |torrent| torrent.download_limit), ("Feltöltés, MB/s", |torrent| torrent.upload_limit)];
+const LIMITS: [(&str, LimitOf); 2] = [("Letöltés, KB/s", |torrent| torrent.download_limit), ("Feltöltés, KB/s", |torrent| torrent.upload_limit)];
 
 pub struct TorrentDialog {
     question: TorrentQuestion,

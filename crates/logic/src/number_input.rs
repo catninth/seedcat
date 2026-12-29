@@ -10,7 +10,7 @@ pub struct NumberRules {
 const PLAIN: NumberRules = NumberRules { scale: 1.0, decimals: 0, min: 0.0, max: None, required: false };
 const LARGEST: f64 = 9_007_199_254_740_991.0;
 
-pub const RATE: NumberRules = NumberRules { scale: 1024.0 * 1024.0, decimals: 3, min: 0.001, ..PLAIN };
+pub const RATE: NumberRules = NumberRules { scale: 1024.0, min: 1.0, ..PLAIN };
 pub const PORT: NumberRules = NumberRules { min: 1.0, max: Some(65_535.0), required: true, ..PLAIN };
 pub const ACTIVE_LIMIT: NumberRules = NumberRules { min: 1.0, ..PLAIN };
 pub const SEED_RATIO: NumberRules = NumberRules { decimals: 2, min: 0.01, required: true, ..PLAIN };
@@ -60,18 +60,19 @@ mod tests {
 
     #[test]
     fn numbers_are_scaled_for_storage_and_shown_in_the_unit_of_the_field() {
-        assert_eq!(parse_number("0,5", &RATE), Ok(Some(524_288.0)));
-        assert_eq!(number_text(Some(524_288.0), &RATE), "0,5");
+        assert_eq!(parse_number("512", &RATE), Ok(Some(524_288.0)));
+        assert_eq!(number_text(Some(524_288.0), &RATE), "512");
         assert_eq!(parse_number("1,25", &SEED_RATIO), Ok(Some(1.25)));
         assert_eq!(number_text(Some(1.25), &SEED_RATIO), "1,25");
         assert_eq!(number_text(Some(50_000.0), &PORT), "50000");
     }
 
     #[test]
-    fn a_limit_is_stored_as_whole_bytes_and_the_smallest_one_stays_editable() {
-        assert_eq!(parse_number("0,01", &RATE), Ok(Some(10_486.0)));
+    fn a_limit_is_a_whole_number_of_kilobytes_and_the_smallest_one_stays_editable() {
+        assert!(parse_number("0,5", &RATE).is_err());
+        assert_eq!(number_text(Some(10_486.0), &RATE), "10");
         assert!(parse_number(&number_text(Some(1024.0), &RATE), &RATE).is_ok());
-        assert_eq!(parse_number("0", &RATE), Err("Legalább 0,001 értékű számot adj meg.".into()));
+        assert_eq!(parse_number("0", &RATE), Err("Legalább 1 értékű egész számot adj meg.".into()));
     }
 
     #[test]

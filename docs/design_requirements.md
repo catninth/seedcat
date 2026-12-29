@@ -169,7 +169,7 @@ A szakaszok és mezőik a `settings_fields`-ben vannak, a varázsló ugyanezeket
 - A téma és a színtéma mentés előtt is azonnal látszik, elvetéskor visszaáll (`preview`).
 - A választható színtémákat a felület határozza meg, a `palette` mező csak az azonosítójukat tárolja. Ismeretlen azonosítónál az alapértelmezett érvényes.
 - A hibás mező a helyén jelez, és megakadályozza a mentést. Ha másik szakaszban van, a felület odavisz (`number_input`, `settings_fields`).
-- Az üres korlát jelentése: nincs korlát. A sebességkorlát MB/s-ban adható meg. Több torrent eltérő korlátja csak akkor változik, ha a mezőt átírták.
+- Az üres korlát jelentése: nincs korlát. A sebességkorlát egész KB/s-ban adható meg. Több torrent eltérő korlátja csak akkor változik, ha a mezőt átírták.
 - Látszik a program verziója, és kézzel is kereshető frissítés. A keresés és a telepítés hibája itt jelenik meg.
 - Mentési hibánál az üzenet látszik, a beírt értékek megmaradnak.
 - Innen indítható az importálás, az összes torrent exportálása és a beállítási varázsló. Mentetlen módosításnál egyik sem nyílik meg, és a módosítás megmarad.

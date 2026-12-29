@@ -427,7 +427,7 @@ fn settings_are_previewed_and_discarded() {
     }
     screen.click("Más korlát megadott időben");
     screen.picture("settings_schedule");
-    screen.click("Letöltési korlát, MB/s");
+    screen.click("Letöltési korlát, KB/s");
     screen.write("x");
     screen.click("Mentés");
     assert!(screen.shows("Javítsd a jelölt mezőt, utána menthetsz."));

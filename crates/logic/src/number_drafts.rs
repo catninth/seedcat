@@ -165,9 +165,9 @@ mod tests {
 
     #[test]
     fn typed_text_stays_as_written_while_it_means_the_saved_value() {
-        let limited = |megabytes: u64| Settings { download_limit: Some(megabytes << 20), ..settings() };
-        assert_eq!(drafts(Field::DownloadLimit, "1,0").text(&limited(1), Field::DownloadLimit), "1,0");
-        assert_eq!(drafts(Field::DownloadLimit, "1,0").text(&limited(2), Field::DownloadLimit), "2");
+        let stopping = |ratio: f64| Settings { seed_ratio_goal: Some(ratio), ..settings() };
+        assert_eq!(drafts(Field::SeedRatioGoal, "1,0").text(&stopping(1.0), Field::SeedRatioGoal), "1,0");
+        assert_eq!(drafts(Field::SeedRatioGoal, "1,0").text(&stopping(2.0), Field::SeedRatioGoal), "2");
     }
 
     #[test]
