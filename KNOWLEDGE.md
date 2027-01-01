@@ -50,7 +50,7 @@
 - **Frissítés telepítése előtt** ugyanaz a leállás fut, mint kilépéskor, és a kilépéssel közös zár (`Closing`) miatt a kettő nem futhat egyszerre. A telepítő már a leállás előtt elindul, de a program kilépéséig vár.
 - **A frissítő hibaüzenetei** saját szövegek, a könyvtár angol és címeket tartalmazó hibái nem jutnak a felületre.
 - **Kiadási fordítás teljes programra kiterjedő optimalizálás (`lto`) nélkül:** azzal 93 helyett 50 másodperc a tiszta és 51 helyett 6 a módosítás utáni fordítás, a program pedig csak 1 MB-tal nagyobb.
-- **Két munkafolyamat:** feltöltéskor csak az ellenőrzés fut, a telepítő a kiadásnál készül. Az ellenőrzés 5 naponta magától is lefut, mert a GitHub a 7 napig nem használt gyorsítótárat törli, és a libtorrent újrafordítása 11 perc.
+- **Két munkafolyamat:** feltöltéskor csak az ellenőrzés fut, a telepítő a kiadásnál készül. Időzített futás nincs, mert fölösleges értesítéseket küldött. Az ára: a GitHub a 7 napig nem használt gyorsítótárat törli, ezért hosszabb szünet után az első futás újrafordítja a libtorrentet, ami 11 perc.
 - **Az aláírást a Tauri parancssori eszköze végzi**, mert a közös frissítő az ő kulcs- és aláírásformátumát olvassa. A programba nem kerül belőle semmi.
 - **A telepítő megvárja a kilépést:** frissítéskor legfeljebb 60 másodpercig figyeli a futó program zárját, mert a motor leállása 20 másodperc is lehet.
 - **Az ikon** három rajzból áll, mert kis méretben a részletek összefolynak: 16–20, 24–40 és 48 képponttól.
